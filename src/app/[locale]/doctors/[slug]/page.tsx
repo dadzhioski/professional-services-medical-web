@@ -87,7 +87,7 @@ export default async function PublicProfilePage({ params }: Props) {
     <Breadcrumb locale={locale} specialty={content.specialties[0]} specialtyId={content.specialtyId} name={profile.displayName!} />
     <ProfilePresentation locale={locale} name={profile.displayName!} introduction={profile.biography ?? undefined}
       photo={photoPath && <OwnerImage path={photoPath} alt="" />} specialties={content.specialties} cities={content.cities}
-      credentials={content.credentials} services={content.services} locations={content.locations}
+      qualifications={content.qualifications} services={content.services} locations={content.locations}
       aside={<PrivacyNote locale={locale} />} />
     {/* Escaped serialization keeps supplied text inert inside the script element. */}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structured) }} />
