@@ -5,14 +5,14 @@ import { csrfHeader } from "./session-transport";
 export type UploadFailure = "tooLarge" | "unsupported" | "invalid" | "busy";
 export type Uploaded = { mediaId: string } | { failure: UploadFailure };
 
-// An upload action makes up to five sequential calls (CSRF, credential read, upload, attach or update,
+// An upload action makes up to five sequential calls (CSRF, profile read, upload, attach or update,
 // discard). Calls are bounded at 5 s, the upload itself at 25 s, and the whole action at 40 s, which
 // stays inside the edge upload route's 50 s response timeout (deployment/Caddyfile).
 export const uploadBudget = 40_000;
 const uploadCallTimeout = 25_000;
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Media and credential IDs are UUIDs in the contract.
+// Media IDs are UUIDs in the contract.
 export const isUuid = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
 
 // The same-origin owner content route, served through the edge's /api/* routing. Only well-formed
