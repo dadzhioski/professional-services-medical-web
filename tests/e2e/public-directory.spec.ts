@@ -45,7 +45,7 @@ for (const locale of localeCodes) {
       await page.getByRole("banner").getByRole("link", { name: tl("app.title"), exact: true }).click();
       await expect(page).toHaveURL(`${origin}/${locale}/doctors`);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.getByRole("banner").getByRole("link", { name: tl("navigation.findDoctor"), exact: true }))
+      await expect(page.getByRole("banner").getByRole("link", { name: tl("app.title"), exact: true }))
         .toHaveAttribute("aria-current", "page");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${tl("directory.heroTitle")} ${tl("directory.heroHighlight")}`);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
@@ -76,17 +76,17 @@ test("specialty and city filters work alone and combined without JavaScript", as
     expect(await names(page)).toEqual(["Dr. Alpha", "Dr. Beta", "Dr. Gamma"]);
     await expect(page.getByText(`${t("directory.count")}: 3`)).toBeVisible();
     expect(await photosLoaded(page)).toBe(true);
-    await page.getByLabel(t("directory.specialty")).selectOption({ label: "Cardiology" });
+    await page.getByLabel(t("directory.searchWhat")).selectOption({ label: "Cardiology" });
     await page.getByRole("button", { name: t("directory.apply") }).click();
     expect(await names(page)).toEqual(["Dr. Alpha", "Dr. Gamma"]);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${origin}/en/doctors`);
-    await page.getByLabel(t("directory.city")).selectOption({ label: "Sofia" });
+    await page.getByLabel(t("directory.searchWhere")).selectOption({ label: "Sofia" });
     await page.getByRole("button", { name: t("directory.apply") }).click();
     expect(await names(page)).toEqual(["Dr. Gamma"]);
-    await expect(page.getByLabel(t("directory.specialty"))).toHaveValue(/.+/);
-    await page.getByLabel(t("directory.specialty")).selectOption({ label: "Dermatology" });
-    await page.getByLabel(t("directory.city")).selectOption({ label: "Skopje" });
+    await expect(page.getByLabel(t("directory.searchWhat"))).toHaveValue(/.+/);
+    await page.getByLabel(t("directory.searchWhat")).selectOption({ label: "Dermatology" });
+    await page.getByLabel(t("directory.searchWhere")).selectOption({ label: "Skopje" });
     await page.getByRole("button", { name: t("directory.apply") }).click();
     await expect(page.getByText(t("directory.noMatch"))).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: t("directory.reset") }).first().click();
@@ -129,9 +129,9 @@ test("keyboard, 320 px and axe checks on the directory", async ({ page, request 
   await page.goto(`${origin}/en/doctors`);
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: t("navigation.skipToContent") })).toBeFocused();
-  await page.getByLabel(t("directory.specialty")).focus();
+  await page.getByLabel(t("directory.searchWhat")).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel(t("directory.city"))).toBeFocused();
+  await expect(page.getByLabel(t("directory.searchWhere"))).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: t("directory.apply") })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -112,7 +112,7 @@ test.each<IdentityState>(["expired", "forbidden", "unavailable"])("credentials %
 test.each<IdentityState>(["signedOut", "expired", "forbidden", "unavailable"])("unauthenticated %s gets login navigation only", async state => {
   vi.mocked(currentAccount).mockResolvedValue({ state });
   const html = await render();
-  expect(html).toContain(translator("en")(`account.${state}`));
+  expect(html).toContain(translator("en")(state === "signedOut" ? "account.welcome" : `account.${state}`));
   expect(html).toContain("/api/auth/login?returnTo=%2Fen%2Fprovider");
   expect(html).not.toMatch(/<img|type="file"/);
   expect(currentContext).not.toHaveBeenCalled();
@@ -120,7 +120,7 @@ test.each<IdentityState>(["signedOut", "expired", "forbidden", "unavailable"])("
 });
 test("renders the site header before main", async () => {
   vi.mocked(currentAccount).mockResolvedValue({ state: "signedOut" });
-  expect((await render()).startsWith('<header data-current="none"></header><main id="main-content"')).toBe(true);
+  expect(await render()).toMatch(/<header[^>]*>.*<\/header><main id="main-content"/);
   // Without images, so React has no image preload links to place first.
   signedIn([{ ...credential, evidenceMediaIds: [] }]);
   expect((await render()).startsWith('<header data-current="none"></header><main id="main-content"')).toBe(true);

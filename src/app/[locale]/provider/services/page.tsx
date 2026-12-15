@@ -4,7 +4,8 @@ import { PriceCurrencyEnum } from "@dadzhioski/professional-services-api-client"
 import { Heading, Notice } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
 import { recordMessageKeys, recordNotice, type RecordMessages } from "@/features/provider-records/form";
-import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus, RecordNoticeView, SignedOutView } from "@/features/provider-records/page-frame";
+import { LoginView } from "@/features/provider-account/login-view";
+import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus, RecordNoticeView } from "@/features/provider-records/page-frame";
 import { savePriceList } from "@/features/provider-services/actions";
 import { blankRows, serviceMessageKeys, type ServiceMessages } from "@/features/provider-services/fields";
 import { rowOf } from "@/features/provider-services/plan";
@@ -31,7 +32,7 @@ export default async function ServicesPage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/services`;
   const gate = await providerGate(locale);
   if (gate.state !== "authenticated") {
-    return <SignedOutView locale={locale} path={path} heading="providerServices.heading" state={gate.state} loginHref={gate.loginHref} />;
+    return <LoginView locale={locale} path={path} state={gate.state} loginHref={gate.loginHref} />;
   }
   const { session, workspace, loginHref } = gate;
   const ready = workspace.state === "ready";

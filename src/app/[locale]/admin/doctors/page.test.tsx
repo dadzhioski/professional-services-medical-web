@@ -53,7 +53,7 @@ test("an account the API denies sees only the denied notice", async () => {
 test.each<IdentityState>(["signedOut", "expired"])("%s accounts get login navigation without calling review APIs", async state => {
   vi.mocked(currentAccount).mockResolvedValue({ state });
   const html = await render();
-  expect(html).toContain(translator("en")(`account.${state}`));
+  expect(html).toContain(translator("en")(state === "signedOut" ? "account.welcome" : `account.${state}`));
   expect(html).toContain("/api/auth/login?returnTo=%2Fen%2Fprovider");
   expect(doctorsForReview).not.toHaveBeenCalled();
 });

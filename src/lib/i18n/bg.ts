@@ -1,7 +1,11 @@
 import type { TranslationKey } from "./en";
 
 export const messages = {
-  "account.login": "Продължете с Google",
+  "account.login": "Вход с Google",
+  "account.welcome": "Добре дошли",
+  "account.noAccount": "Все още нямате акаунт?",
+  "account.getStarted": "Започнете",
+  "account.tagline": "Доверие и прозрачност в здравеопазването",
   "account.logout": "Изход",
   "account.signIn": "Вход",
   "account.authenticated": "Влезли сте в акаунта си. Той е личен.",
@@ -22,7 +26,6 @@ export const messages = {
   "navigation.language": "Език",
   "navigation.primary": "Основно меню",
   "navigation.doctors": "За лекари",
-  "navigation.findDoctor": "Намерете лекар",
   "navigation.workspace": "Моето работно пространство",
   "profile.introduction": "Професионално представяне",
   "profile.specialties": "Специалности",
@@ -47,7 +50,8 @@ export const messages = {
   "directory.heroSubtitle": "Разгледайте публикувани профили на лекари и стеснете списъка по специалност и град.",
   "directory.filters": "Филтриране на лекари",
   "directory.specialty": "Специалност",
-  "directory.city": "Град",
+  "directory.searchWhat": "Какво търсите",
+  "directory.searchWhere": "Къде",
   "directory.cities": "Градове",
   "directory.anySpecialty": "Всички специалности",
   "directory.anyCity": "Всички градове",

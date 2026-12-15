@@ -21,6 +21,7 @@ Interactive design mockups for the medical web product, derived from [`build-pla
 ## Notes
 
 - Colours are the WEB-M1-019 token values from `src/app/globals.css`. Canvas `#f3f8f7`, surface `#ffffff`, ink `#0b3b3a`, text `#29403f`, muted `#4f6665`, primary `#0d6e6b`, primary-strong `#0a5654`, accent `#c2553d` (large text only), tint `#dff1ee`, border `#c9dedb`, control `#4f6665`, danger `#b42318`, focus `#1d4ed8`. No other colour is used.
+- **Superseded on 2026-12-15** for page width, header, search bar and sign-in: see "Owner amendments" in `docs/tasks/WEB-M2-009-design-sync.md`.
 - Page column: 1200 px (`--container-page: 75rem`) on every page; provider, admin and status blocks are capped at 768 px inside it.
 - Every page uses the shared header and footer:
   - "+" mark with the wordmark; "Find a doctor" / "For doctors" (or "My workspace" when signed in);

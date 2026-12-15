@@ -23,9 +23,6 @@
   --color-danger-tint: #fdeeec;
   --color-focus: #1d4ed8;
 
-  /* WEB-M2-009 decision 2: one page container of about 1200 px on every page. */
-  --container-page: 75rem;
-
   --radius-input: 12px;
   --radius-card: 16px;
   --radius-pill: 9999px;
@@ -33,6 +30,7 @@
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(13 110 107 / 0.08);
   --shadow-button: 0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-hero: 0 2px 4px rgb(0 0 0 / 0.04), 0 16px 48px rgb(13 110 107 / 0.18);
+  --shadow-search: 0 0 20px rgb(13 110 107 / 0.3);
 }
 
 @layer base {
@@ -58,7 +56,7 @@
 }
 
 /* The focus colour is >= 3:1 on canvas, surface and tint. It is 1.84:1 on ink, so anything
-   focusable added to the ink footer needs a light outline. */
+   focusable on ink (the login page) uses a white outline instead. */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
