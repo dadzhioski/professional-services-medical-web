@@ -88,7 +88,7 @@ export function DirectoryResults({ locale, result, filters, page, filterLabels =
       <p className="font-semibold text-ink">{`${t("directory.count")}: ${result.totalElements}`}</p>
       {filterLabels.length > 0 && <p className="text-muted">{`${t("directory.activeFilters")}: ${filterLabels.join(", ")}`}</p>}
     </div>
-    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{doctors.map(doctor => <li key={doctor.slug}><DoctorCard locale={locale} doctor={doctor} /></li>)}</ul>
+    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{doctors.map(doctor => <li key={doctor.slug}><DoctorCard locale={locale} doctor={doctor} /></li>)}</ul>
     {totalPages > 1 && <DirectoryPagination locale={locale} filters={filters} page={page} totalPages={totalPages} />}
   </div>;
 }

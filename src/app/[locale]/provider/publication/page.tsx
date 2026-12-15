@@ -8,7 +8,8 @@ import { publicationKey } from "@/features/provider-profile/fields";
 import { changePublicationAction } from "@/features/provider-publication/actions";
 import { missingPart, publicationOutcomes } from "@/features/provider-publication/labels";
 import { DecisionConfirmation } from "@/features/provider-records/decision-confirmation";
-import { actionLinkClass, ProviderFrame, providerGate, SignedOutView } from "@/features/provider-records/page-frame";
+import { LoginView } from "@/features/provider-account/login-view";
+import { actionLinkClass, ProviderFrame, providerGate } from "@/features/provider-records/page-frame";
 import { readPublication } from "@/lib/api/profile";
 import { isLocale, translator } from "@/lib/i18n";
 
@@ -30,7 +31,7 @@ export default async function PublicationPage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/publication`;
   const gate = await providerGate(locale);
   if (gate.state !== "authenticated") {
-    return <SignedOutView locale={locale} path={path} heading="publication.heading" state={gate.state} loginHref={gate.loginHref} />;
+    return <LoginView locale={locale} path={path} state={gate.state} loginHref={gate.loginHref} />;
   }
   const { session, workspace } = gate;
   const result = workspace.state === "ready" ? await readPublication(session) : undefined;

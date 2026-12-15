@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
 import { Heading, Notice, readableMainClass } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
-import { SignedOutView } from "@/features/provider-records/page-frame";
+import { LoginView } from "@/features/provider-account/login-view";
 import { currentAccount, googleLoginHref } from "@/lib/api/identity";
 import { incomingSession, sessionCookieName } from "@/lib/api/session-cookie";
 import type { IdentityState } from "@/lib/api/session-transport";
@@ -48,7 +48,7 @@ export function ReviewFailure({ locale, path, heading, state, loginHref }: {
 }) {
   const t = translator(locale);
   if (state === "signedOut" || state === "expired") {
-    return <SignedOutView locale={locale} path={path} heading={heading} state={state} loginHref={loginHref} />;
+    return <LoginView locale={locale} path={path} state={state} loginHref={loginHref} />;
   }
   return <AdminFrame locale={locale} path={path}>
     <Surface className="space-y-6">

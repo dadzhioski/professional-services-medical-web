@@ -19,7 +19,7 @@ export default async function LocalizedLayout({ params, children }: Props) {
   getServerEnvironment();
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <html lang={locale}><body className="flex min-h-screen flex-col bg-canvas text-text antialiased">
+  return <html lang={locale}><body className="group/body flex min-h-screen flex-col bg-canvas text-text antialiased has-[[data-login]]:bg-ink">
     <SkipLink locale={locale} />{children}<SiteFooter locale={locale} />
   </body></html>;
 }

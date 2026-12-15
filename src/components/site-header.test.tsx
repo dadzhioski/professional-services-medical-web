@@ -23,20 +23,25 @@ beforeEach(() => {
 });
 
 for (const locale of localeCodes) {
-  test(`${locale} signed-out header: languages, then the directory, the doctor entry and sign-in`, async () => {
+  test(`${locale} signed-out header: the directory, the doctor entry, the language menu and sign-in`, async () => {
     const t = translator(locale);
     vi.mocked(currentAccount).mockResolvedValue({ state: "signedOut" });
     const page = documentOf(await render(locale));
     const header = page.querySelector("header")!;
     const links = [...header.querySelectorAll("a")].map(link => [link.getAttribute("href"), link.textContent]);
     expect(links).toEqual([
+      [`/${locale}/doctors`, t("app.title")], [`/${locale}/provider`, t("navigation.doctors")],
       ...localeCodes.map(code => [`/${code}/doctors/stable-slug`, locales[code].name]),
-      [`/${locale}/doctors`, t("app.title")], [`/${locale}/doctors`, t("navigation.findDoctor")],
-      [`/${locale}/provider`, t("navigation.doctors")], [`/${locale}/provider`, t("account.signIn")]]);
+      [`/${locale}/provider`, t("account.signIn")]]);
+    // The languages are a native disclosure, closed at first and named by the current language.
+    const menu = header.querySelector("nav details")!;
+    expect(menu.hasAttribute("open")).toBe(false);
+    expect(menu.querySelector("summary")?.textContent).toBe(`${t("navigation.language")}: ${locales[locale].name}`);
+    expect(menu.querySelectorAll("a[hreflang]")).toHaveLength(localeCodes.length);
     // The "+" mark is decorative, so the wordmark link's accessible name stays the title.
     expect(header.querySelector("a svg")?.getAttribute("aria-hidden")).toBe("true");
     expect([...header.querySelectorAll("nav")].map(nav => nav.getAttribute("aria-label")))
-      .toEqual([t("navigation.language"), t("navigation.primary")]);
+      .toEqual([t("navigation.primary"), t("navigation.language")]);
     expect(header.querySelector(`nav a[hreflang="${locale}"]`)?.getAttribute("aria-current")).toBe("page");
     expect(header.innerHTML).not.toContain("token=private");
     expect(header.querySelector("form")).toBeNull();
