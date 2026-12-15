@@ -70,7 +70,7 @@ test.afterEach(async ({ request }) => { await mode(request, "reset"); });
 
 test("signed-out, non-administrator and expired accounts never see review data", async ({ page, request }) => {
   await page.goto(`${origin}/en/admin/doctors`);
-  await expect(page.getByText(t("account.signedOut"))).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("account.welcome") })).toBeVisible();
   await expect(page.getByRole("link", { name: t("account.login") })).toHaveAttribute("href", /returnTo=%2Fen%2Fprovider/);
   await doctor(page);
   for (const path of ["/en/admin/doctors", "/en/admin/credentials"]) {

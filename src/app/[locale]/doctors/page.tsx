@@ -67,18 +67,19 @@ export default async function DirectoryPage({ params, searchParams }: Props) {
   const city = cities.state === "ready" ? cities.records.find(record => record.id === query.cityId) : undefined;
   const filterLabels = [specialty, city].filter(record => !!record).map(record => referenceLabel(record.labels, record.code!, locale));
   // Language links drop query parameters, so switching language resets the filters.
-  return <><SiteHeader locale={locale} path={directoryHref(locale)} current="directory" /><main id="main-content" tabIndex={-1} className={`${pageContainerClass} space-y-8`}>
-    {/* Hero (owner decision 3): the highlighted word is its own translation key, never a split string. */}
-    <div className="space-y-6 rounded-card bg-[radial-gradient(ellipse_at_top,var(--color-tint),transparent_70%)] px-2 pb-2 pt-6 sm:pt-10">
+  return <><SiteHeader locale={locale} path={directoryHref(locale)} current="directory" /><main id="main-content" tabIndex={-1} className="space-y-8">
+    {/* Full-width hero (owner decision 3): the highlighted word is its own translation key, never a split string.
+        The glow stays light enough for the accent word (large text) to keep 3:1. */}
+    <div className={`${pageContainerClass} space-y-8 bg-[radial-gradient(ellipse_70%_50%_at_center,color-mix(in_srgb,var(--color-primary)_18%,var(--color-canvas)),var(--color-canvas))] py-12 sm:py-20`}>
       <div className="space-y-3 text-center">
         <Heading><span>{t("directory.heroTitle")}</span> <span className="text-accent">{t("directory.heroHighlight")}</span></Heading>
-        <p className="mx-auto max-w-xl text-lg leading-relaxed text-muted">{t("directory.heroSubtitle")}</p>
+        <p className="mx-auto max-w-xl text-lg leading-relaxed text-text">{t("directory.heroSubtitle")}</p>
       </div>
       {specialties.state === "ready" && cities.state === "ready"
         ? <DirectoryFilters locale={locale} specialties={specialties.records} cities={cities.records}
           countries={countries.state === "ready" ? countries.records : undefined} specialtyId={query.specialtyId} cityId={query.cityId} />
         : <p className="text-center">{t("directory.referencesUnavailable")}</p>}
     </div>
-    <Body locale={locale} query={query} result={result} filterLabels={filterLabels} />
+    <div className={pageContainerClass}><Body locale={locale} query={query} result={result} filterLabels={filterLabels} /></div>
   </main></>;
 }

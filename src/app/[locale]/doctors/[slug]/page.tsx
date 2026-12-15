@@ -72,7 +72,7 @@ export default async function PublicProfilePage({ params }: Props) {
   if (result.state === "missing") notFound();
   const path = `/${locale}${profilePath(slug)}`;
   if (result.state !== "ready") {
-    return <><SiteHeader locale={locale} path={path} /><main id="main-content" tabIndex={-1} className={`${pageContainerClass} space-y-6`}>
+    return <><SiteHeader locale={locale} path={path} /><main id="main-content" tabIndex={-1} className={`${pageContainerClass} space-y-6 pt-8`}>
       <BackLink locale={locale} />
       <Heading>{t("publicProfile.unavailableTitle")}</Heading>
       <Notice role="alert">{t("publicProfile.unavailable")}</Notice>
@@ -83,7 +83,7 @@ export default async function PublicProfilePage({ params }: Props) {
   const photoPath = publicMediaContentPath(profile.photoMediaId);
   const structured = physicianJsonLd({ name: profile.displayName!, url: canonicalUrl(locale, profilePath(profile.slug!)),
     description: content.description, ...content.structured });
-  return <><SiteHeader locale={locale} path={path} /><main id="main-content" tabIndex={-1} className={`${pageContainerClass} space-y-6`}>
+  return <><SiteHeader locale={locale} path={path} /><main id="main-content" tabIndex={-1} className={`${pageContainerClass} space-y-6 pt-8`}>
     <Breadcrumb locale={locale} specialty={content.specialties[0]} specialtyId={content.specialtyId} name={profile.displayName!} />
     <ProfilePresentation locale={locale} name={profile.displayName!} introduction={profile.biography ?? undefined}
       photo={photoPath && <OwnerImage path={photoPath} alt="" />} specialties={content.specialties} cities={content.cities}

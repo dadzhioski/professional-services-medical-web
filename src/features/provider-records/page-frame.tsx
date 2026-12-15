@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { SiteHeader } from "@/components/site-header";
-import { Heading, Notice, buttonClass, readableMainClass } from "@/components/ui/presentation";
-import { Surface } from "@/components/ui/surface";
+import { Notice, buttonClass, readableMainClass } from "@/components/ui/presentation";
 import { ChecklistLink, ProviderNavigation, type ProviderPage } from "@/features/provider-onboarding/workspace";
 import { publicationKey } from "@/features/provider-profile/fields";
 import { noticeKey, type RecordNotice } from "./form";
@@ -11,7 +10,6 @@ import { currentContext } from "@/lib/api/organization";
 import { incomingSession, sessionCookieName } from "@/lib/api/session-cookie";
 import { getServerEnvironment } from "@/lib/config/server";
 import { translator, type Locale } from "@/lib/i18n";
-import type { TranslationKey } from "@/lib/i18n/en";
 
 export const actionLinkClass = buttonClass();
 
@@ -50,17 +48,4 @@ export function PublicationStatus({ locale, state }: { locale: Locale; state: st
     </dl>
     <p className="text-sm text-muted">{t("records.publicationNote")}</p>
   </div>;
-}
-
-export function SignedOutView({ locale, path, heading, state, loginHref }: {
-  locale: Locale; path: string; heading: TranslationKey; state: "signedOut" | "expired" | "forbidden" | "unavailable"; loginHref: string;
-}) {
-  const t = translator(locale);
-  return <ProviderFrame locale={locale} path={path}>
-    <Surface className="space-y-6">
-      <Heading>{t(heading)}</Heading>
-      <Notice>{t(`account.${state}`)}</Notice>
-      <a className={actionLinkClass} href={loginHref}>{t("account.login")}</a>
-    </Surface>
-  </ProviderFrame>;
 }

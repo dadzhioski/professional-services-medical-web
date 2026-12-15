@@ -7,7 +7,8 @@ import { removeLocation, saveLocation } from "@/features/provider-locations/acti
 import { emptyLocation, locationMessageKeys, type LocationMessages } from "@/features/provider-locations/fields";
 import { LocationEditor, type CountryOption } from "@/features/provider-locations/location-editor";
 import { recordMessageKeys, recordNotice, type RecordMessages } from "@/features/provider-records/form";
-import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus, RecordNoticeView, SignedOutView } from "@/features/provider-records/page-frame";
+import { LoginView } from "@/features/provider-account/login-view";
+import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus, RecordNoticeView } from "@/features/provider-records/page-frame";
 import { RemoveConfirmation } from "@/features/provider-records/remove-confirmation";
 import { listLocations } from "@/lib/api/locations";
 import { readProfile } from "@/lib/api/profile";
@@ -33,7 +34,7 @@ export default async function LocationsPage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/locations`;
   const gate = await providerGate(locale);
   if (gate.state !== "authenticated") {
-    return <SignedOutView locale={locale} path={path} heading="providerLocations.heading" state={gate.state} loginHref={gate.loginHref} />;
+    return <LoginView locale={locale} path={path} state={gate.state} loginHref={gate.loginHref} />;
   }
   const { session, workspace, loginHref } = gate;
   const ready = workspace.state === "ready";

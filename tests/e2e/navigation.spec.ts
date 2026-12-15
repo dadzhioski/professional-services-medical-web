@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
-import { translator, type Locale } from "../../src/lib/i18n";
+import { localeCodes, translator, type Locale } from "../../src/lib/i18n";
 
 const fixture = "http://127.0.0.1:4311";
 const origin = "http://127.0.0.1:4310";
@@ -41,9 +41,17 @@ for (const locale of ["mk", "en"] as const) {
       await page.goto(`${origin}/${locale}`);
       await expect(page).toHaveURL(`${origin}/${locale}/doctors`);
       const header = page.getByRole("banner");
-      await expect(header.getByRole("link", { name: t("navigation.findDoctor") })).toHaveAttribute("aria-current", "page");
+      await expect(header.getByRole("link", { name: t("app.title"), exact: true })).toHaveAttribute("aria-current", "page");
       await expect(header.getByRole("navigation", { name: t("navigation.primary") })).toBeVisible();
-      await expect(header.getByRole("navigation", { name: t("navigation.language") })).toBeVisible();
+      // The language menu opens, shows every language and switches without JavaScript.
+      const languages = header.getByRole("navigation", { name: t("navigation.language") });
+      const other = locale === "mk" ? "en" : "mk";
+      await expect(languages.getByRole("link")).toHaveCount(0);
+      await languages.locator("summary").click();
+      await expect(languages.getByRole("link")).toHaveCount(localeCodes.length);
+      await languages.locator(`a[hreflang="${other}"]`).click();
+      await expect(page).toHaveURL(`${origin}/${other}/doctors`);
+      await page.goto(`${origin}/${locale}/doctors`);
       await expect(header.getByRole("link", { name: t("directory.title"), exact: true })).toHaveCount(0);
       await expect(header.getByRole("button")).toHaveCount(0);
       await header.getByRole("link", { name: t("navigation.doctors") }).click();
@@ -73,7 +81,7 @@ test("signed-in header on every localized page, and header sign-out without Java
     const t = translator("en");
     await page.goto(`${origin}/en`);
     await page.getByRole("banner").getByRole("button", { name: t("account.logout") }).click();
-    await expect(page.getByRole("main").getByText(t("account.signedOut"))).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: t("account.welcome") })).toBeVisible();
     expect((await context.cookies()).filter(cookie => cookie.name === "platform-session-local")).toEqual([]);
     await page.goto(`${origin}/en`);
     await expect(page.getByRole("banner").getByRole("link", { name: t("navigation.doctors") })).toBeVisible();

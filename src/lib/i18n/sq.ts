@@ -1,7 +1,11 @@
 import type { TranslationKey } from "./en";
 
 export const messages = {
-  "account.login": "Vazhdoni me Google",
+  "account.login": "Hyni me Google",
+  "account.welcome": "Mirë se vini",
+  "account.noAccount": "Nuk keni ende llogari?",
+  "account.getStarted": "Filloni",
+  "account.tagline": "Besim dhe transparencë në shëndetësi",
   "account.logout": "Dilni",
   "account.signIn": "Hyni",
   "account.authenticated": "Jeni të kyçur. Llogaria juaj është private.",
@@ -22,7 +26,6 @@ export const messages = {
   "navigation.language": "Gjuha",
   "navigation.primary": "Menyja kryesore",
   "navigation.doctors": "Për mjekët",
-  "navigation.findDoctor": "Gjeni një mjek",
   "navigation.workspace": "Hapësira ime e punës",
   "profile.introduction": "Prezantimi profesional",
   "profile.specialties": "Specialitetet",
@@ -47,7 +50,8 @@ export const messages = {
   "directory.heroSubtitle": "Shfletoni profilet e publikuara të mjekëve dhe ngushtoni listën sipas specialitetit dhe qytetit.",
   "directory.filters": "Filtroni mjekët",
   "directory.specialty": "Specialiteti",
-  "directory.city": "Qyteti",
+  "directory.searchWhat": "Çfarë po kërkoni",
+  "directory.searchWhere": "Ku",
   "directory.cities": "Qytetet",
   "directory.anySpecialty": "Të gjitha specialitetet",
   "directory.anyCity": "Të gjitha qytetet",

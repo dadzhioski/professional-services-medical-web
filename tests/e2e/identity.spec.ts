@@ -29,7 +29,7 @@ for (const locale of localeCodes) {
     const t = translator(locale);
     try {
       await page.goto(`${origin}/${locale}/provider`);
-      await expect(page.getByText(t("account.signedOut"))).toBeVisible();
+      await expect(page.getByRole("heading", { name: t("account.welcome") })).toBeVisible();
       await page.getByRole("link", { name: t("account.login") }).click();
       await expect(page.getByText(t("account.authenticated"))).toBeVisible();
       const response = await page.reload();
@@ -40,7 +40,7 @@ for (const locale of localeCodes) {
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
       await page.getByRole("banner").getByRole("button", { name: t("account.logout") }).click();
-      await expect(page.getByText(t("account.signedOut"))).toBeVisible();
+      await expect(page.getByRole("heading", { name: t("account.welcome") })).toBeVisible();
       expect((await context.cookies()).filter(cookie => cookie.name === "platform-session-local")).toEqual([]);
     } finally { await context.close(); }
   });
@@ -61,7 +61,7 @@ test("expiry, forbidden, outage and CSRF rejection stay safe", async ({ page, re
   await expect(page.getByText(t("account.forbidden"))).toBeVisible();
   await request.post(`${fixture}/control/identity/up`);
   await page.getByRole("banner").getByRole("button", { name: t("account.logout") }).click();
-  await expect(page.getByText(t("account.signedOut"))).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("account.welcome") })).toBeVisible();
 });
 
 test("independent browser sessions and accessible responsive shell", async ({ page, browser }) => {
@@ -72,7 +72,7 @@ test("independent browser sessions and accessible responsive shell", async ({ pa
   try {
     const otherPage = await other.newPage();
     await otherPage.goto(`${origin}/en/provider`);
-    await expect(otherPage.getByText(t("account.signedOut"))).toBeVisible();
+    await expect(otherPage.getByRole("heading", { name: t("account.welcome") })).toBeVisible();
     await expect(page.getByText(t("account.authenticated"))).toBeVisible();
     await page.reload();
     await page.keyboard.press("Tab");

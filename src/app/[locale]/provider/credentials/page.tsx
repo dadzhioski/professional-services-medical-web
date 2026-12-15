@@ -10,7 +10,8 @@ import { credentialLimits, credentialMessageKeys, credentialTypes, dateText, emp
   type CredentialMessages } from "@/features/provider-credentials/fields";
 import { ChecklistLink } from "@/features/provider-onboarding/workspace";
 import { recordMessageKeys, type RecordMessages } from "@/features/provider-records/form";
-import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus, SignedOutView } from "@/features/provider-records/page-frame";
+import { LoginView } from "@/features/provider-account/login-view";
+import { actionLinkClass, ProviderFrame, providerGate, PublicationStatus } from "@/features/provider-records/page-frame";
 import { RemoveConfirmation } from "@/features/provider-records/remove-confirmation";
 import { readCredentials, type Credential } from "@/lib/api/credentials";
 import { readProfile } from "@/lib/api/profile";
@@ -35,7 +36,7 @@ export default async function CredentialsPage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/credentials`;
   const gate = await providerGate(locale);
   if (gate.state !== "authenticated") {
-    return <SignedOutView locale={locale} path={path} heading="credentials.heading" state={gate.state} loginHref={gate.loginHref} />;
+    return <LoginView locale={locale} path={path} state={gate.state} loginHref={gate.loginHref} />;
   }
   const { session, workspace, loginHref } = gate;
   // Credentials require a workspace, so they are only read once the API confirms one exists.
