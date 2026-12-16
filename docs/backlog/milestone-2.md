@@ -77,11 +77,10 @@ flowchart TD
 
 ### Amendments needed before a task starts
 
-The WEB-M2-001 decisions change these drafted tasks. The task files are not edited yet.
+The WEB-M2-001 decisions change these drafted tasks. These task files are not edited yet; WEB-M2-002 was amended on 2026-12-16.
 
 | Task | Change |
 |---|---|
-| WEB-M2-002 | Email is required. Preferred time is one to three dates with a part of the day, not fixed choices only. Add "confirm your email" states. The confirmation does not repeat contact details, unlike the mockup |
 | WEB-M2-003 | Link the API tasks. Record which client release contains each capability |
 | WEB-M2-004 | Idempotency key, API error codes, confirmation by redirect, the `sq` to `mk` rule, the privacy page, and the dependencies on 010 and 011 |
 | WEB-M2-005 | Add the email-confirmation page `/[locale]/requests/verify/[token]`, which no task owns. One message for all invalid links instead of distinct expired, used and invalid states |
