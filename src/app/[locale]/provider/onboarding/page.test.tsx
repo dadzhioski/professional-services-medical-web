@@ -187,7 +187,7 @@ for (const locale of localeCodes) {
   });
   test(`${locale}: signed out`, async () => {
     vi.mocked(currentAccount).mockResolvedValue({ state: "signedOut" });
-    expect(await render(locale)).toContain(translator(locale)("account.signedOut"));
+    expect(await render(locale)).toContain(translator(locale)("account.welcome"));
   });
 }
 
@@ -251,7 +251,7 @@ test("unknown query values are ignored", async () => {
 test.each<IdentityState>(["signedOut", "expired", "forbidden", "unavailable"])("signed out %s gets login navigation only", async state => {
   vi.mocked(currentAccount).mockResolvedValue({ state });
   const html = await render("en", { notice: "raw-private-error" });
-  expect(html).toContain(t(`account.${state}`));
+  expect(html).toContain(t(state === "signedOut" ? "account.welcome" : `account.${state}`));
   expect(html).toContain("/api/auth/login?returnTo=%2Fen%2Fprovider");
   expect(html).not.toContain("raw-private-error");
   expect(html).not.toContain(`aria-label="${t("provider.navigation")}"`);

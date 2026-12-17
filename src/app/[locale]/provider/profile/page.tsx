@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { Heading, Notice, buttonClass, readableMainClass } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
+import { LoginView } from "@/features/provider-account/login-view";
 import { OwnerImage } from "@/features/media/owner-image";
 import { ProfilePresentation } from "@/features/professional-profile/presentation";
 import { SubmitButton } from "@/features/provider-onboarding/submit-button";
@@ -50,13 +51,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/profile`;
   const loginHref = await googleLoginHref(locale);
   if (account.state !== "authenticated") {
-    return <><SiteHeader locale={locale} path={path} /><main id="main-content" tabIndex={-1} className={readableMainClass}>
-      <Surface className="space-y-6">
-        <Heading>{t("profileEditor.heading")}</Heading>
-        <Notice>{t(`account.${safeNotice ?? account.state}`)}</Notice>
-        <a className={linkClass} href={loginHref}>{t("account.login")}</a>
-      </Surface>
-    </main></>;
+    return <LoginView locale={locale} path={path} state={safeNotice ?? account.state} loginHref={loginHref} />;
   }
   // The profile API requires a workspace, so it is only called once the API confirms one exists.
   const workspace = await currentContext(session);

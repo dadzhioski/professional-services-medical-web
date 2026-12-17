@@ -62,8 +62,8 @@ for (const locale of localeCodes) {
     const form = page.querySelector("form")!;
     expect(form.getAttribute("method")).toBe("get");
     expect(form.getAttribute("action")).toBe(`/${locale}/doctors`);
-    expect(page.querySelector('label[for="directory-specialty"]')?.textContent).toBe(t("directory.specialty"));
-    expect(page.querySelector('label[for="directory-city"]')?.textContent).toBe(t("directory.city"));
+    expect(page.querySelector('label[for="directory-specialty"]')?.textContent).toBe(t("directory.searchWhat"));
+    expect(page.querySelector('label[for="directory-city"]')?.textContent).toBe(t("directory.searchWhere"));
     expect([...page.querySelectorAll("#directory-specialty option")].map(option => option.textContent))
       .toEqual([t("directory.anySpecialty"), label(locale, "cardiology"), label(locale, "dermatology")]);
     expect([...page.querySelectorAll("#directory-city optgroup")].map(group => group.getAttribute("label")))

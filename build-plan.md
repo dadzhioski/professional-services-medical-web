@@ -1,7 +1,7 @@
 # Professional Services Medical Web — Build Plan
 
 **Status:** Draft v0.3 — two-repository revision  
-**Last updated:** 2026-10-16
+**Last updated:** 2026-12-16
 **Repository:** `professional-services-medical-web`
 
 ## 1. Product context
@@ -124,7 +124,7 @@ Owner authorization on 2026-10-16 permits Milestone 1 frontend planning and impl
 
 Minimal request form, consent, confirmation states, signed cancellation flow, provider decisions, and safe email-linked pages.
 
-Tasks WEB-M2-001 through WEB-M2-008 were drafted on 2026-11-13; see `docs/backlog/milestone-2.md`. Owner authorization and the linked API Milestone 2 tasks are still required.
+Tasks WEB-M2-001 through WEB-M2-008 were drafted on 2026-11-13; see `docs/backlog/milestone-2.md`. The owner authorized Milestone 2 on 2026-12-16 while Milestone 0 and Milestone 1 acceptance stay open. Data-backed tasks still wait for a published API client with the request capability.
 
 ### Milestone 3 — Pilot readiness
 
@@ -160,3 +160,11 @@ Remaining deferrals:
 - extraction of shared components after a real trades frontend proves the need.
 
 Do not resolve deferred decisions incidentally inside unrelated tasks.
+
+## 12. Milestone 2 decisions
+
+Owner decisions (2026-12-16) are recorded in [WEB-M2-001](docs/tasks/WEB-M2-001-appointment-request-decisions.md). The privacy, signed-link, visitor-address and abuse boundaries are in [WEB-ADR-0007](docs/adr/WEB-ADR-0007-appointment-request-privacy-and-signed-links.md), accepted by the owner on 2026-12-16.
+
+In short: a request needs a name, a confirmed email, one service, one location and one to three preferred dates, with no free text. Consent is one required checkbox with a privacy notice. Visitors manage a request through links in email, and opening a link never changes anything. Doctors can confirm, decline, propose another time or cancel. Bot protection is a honeypot and a minimum fill time, without third-party scripts.
+
+Still open: the owner's consent and privacy copy, the retention period, and a published client with the request methods.

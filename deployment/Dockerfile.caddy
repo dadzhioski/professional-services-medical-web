@@ -1,9 +1,9 @@
 # Rebuild the exact upstream release with the patched compiler, network, go-jose v4 and compress modules.
-FROM golang:1.26.11-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb AS builder
+FROM golang:1.26.12-alpine@sha256:d34389256c71ba781b9caf896befc399bc5327885fe91de8d3edf449a6c04b2c AS builder
 ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /build
 RUN go mod init medical-web-edge && \
-    go get github.com/caddyserver/caddy/v2@v2.11.7 golang.org/x/net@v0.62.0 github.com/go-jose/go-jose/v4@v4.1.6 \
+    go get github.com/caddyserver/caddy/v2@v2.11.7 golang.org/x/net@v0.64.0 github.com/go-jose/go-jose/v4@v4.1.6 \
            github.com/klauspost/compress@v1.20.4 && \
     go build -mod=mod -trimpath -ldflags="-s -w" -o /caddy github.com/caddyserver/caddy/v2/cmd/caddy
 
@@ -13,11 +13,13 @@ FROM caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f43
 # until upstream rebuilds the image; drop this once the pinned base includes brotli-libs >= 1.2.1-r0
 # and curl/libcurl >= 8.23.0-r0. It also ships musl/musl-utils 1.2.5-r23 (CVE-2026-107891) and
 # zlib 1.3.2-r0 (CVE-2026-85091, CVE-2026-4738), fixed in musl 1.2.5-r24 and zlib 1.4-r0.
-RUN apk upgrade --no-cache brotli-libs curl libcurl musl musl-utils zlib
+# BusyBox packages are refreshed for CVE-2026-140044 (fixed in 1.37.0-r31 on Alpine 3.23 and r32 on 3.24).
+# OpenSSL 3.5.8-r0 is refreshed to 3.5.10-r0 for CVE-2026-107494 and CVE-2026-124709.
+RUN apk upgrade --no-cache brotli-libs curl libcurl musl musl-utils zlib busybox busybox-binsh ssl_client libcrypto3 libssl3
 COPY --from=builder /caddy /usr/bin/caddy
 ARG REVISION
 LABEL org.opencontainers.image.revision=$REVISION \
       org.opencontainers.image.source="https://github.com/dadzhioski/professional-services-medical-web" \
       io.professional-services.caddy.version="2.11.7" \
-      io.professional-services.caddy.go="1.26.11" \
-      io.professional-services.caddy.x-net="0.62.0"       io.professional-services.caddy.go-jose-v4="4.1.6"
+      io.professional-services.caddy.go="1.26.12" \
+      io.professional-services.caddy.x-net="0.64.0"       io.professional-services.caddy.go-jose-v4="4.1.6"

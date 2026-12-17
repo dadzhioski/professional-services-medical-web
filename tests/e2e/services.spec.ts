@@ -251,7 +251,7 @@ test("an unavailable list hides the editor; anonymous visitors see sign-in only"
   const anonymous = await playwright.request.newContext();
   try {
     const html = await (await anonymous.get(`${origin}/en/provider/services`)).text();
-    expect(html).toContain(t("account.signedOut"));
+    expect(html).toContain(t("account.welcome"));
     expect(html).not.toContain("Private service name");
   } finally { await anonymous.dispose(); }
 });

@@ -100,7 +100,7 @@ test("no workspace links to onboarding without calling record APIs", async () =>
 test.each<IdentityState>(["signedOut", "expired", "forbidden", "unavailable"])("unauthenticated %s gets login navigation only", async state => {
   vi.mocked(currentAccount).mockResolvedValue({ state });
   const html = await render({ notice: "saved" });
-  expect(html).toContain(t(`account.${state}`));
+  expect(html).toContain(t(state === "signedOut" ? "account.welcome" : `account.${state}`));
   expect(html).not.toContain(t("records.saved"));
   expect(currentContext).not.toHaveBeenCalled();
   expect(listServices).not.toHaveBeenCalled();

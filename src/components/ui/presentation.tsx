@@ -15,11 +15,11 @@ export const linkClass = "inline-block py-2 font-semibold text-primary underline
 const controlBase = "block min-h-11 w-full rounded-input border bg-surface px-3 py-2 text-text";
 // The error border is a supplement; the error text always says what is wrong.
 export const controlClass = (invalid = false) => `${controlBase} ${invalid ? "border-danger" : "border-control"}`;
-// The shared page column (WEB-M2-009 decision 2); readable stacks inside it stay at max-w-3xl.
-export const pageContainerClass = "mx-auto w-full max-w-page px-4 sm:px-6";
-// Provider, admin and status pages: the same column, with each block capped at a readable width.
-export const readableMainClass = `${pageContainerClass} space-y-6 *:max-w-3xl`;
-// Pill groups of plain links (language switch, review filters). The current link is filled (white on primary,
+// Every page spans the whole screen (WEB-M2-009 amendment); header, main and footer share these side gutters.
+export const pageContainerClass = "w-full px-4 sm:px-6 lg:px-10";
+// Provider, admin and status pages: full-width blocks, with text and forms inside them kept at a readable width.
+export const readableMainClass = `${pageContainerClass} space-y-6 pt-8 [&_form]:max-w-3xl [&_p]:max-w-3xl`;
+// Pill groups of plain links (review filters). The current link is filled (white on primary,
 // 6.07:1); the others keep an underline so they read as links without colour.
 export const pillGroupClass = "flex flex-wrap gap-1 rounded-pill border border-border bg-canvas p-1";
 export const pillLinkClass = "inline-flex min-h-11 items-center rounded-pill px-3 text-primary underline underline-offset-4 "
@@ -70,4 +70,34 @@ export function TextAreaField({ id, label, hint, error, className = "", "aria-de
       aria-invalid={error ? true : props["aria-invalid"]}
       className={`${controlClass(!!error)} min-h-40 ${className}`} />
   </FieldFrame>;
+}
+type SelectFieldProps = ComponentPropsWithoutRef<"select"> & Described;
+export function SelectField({ id, label, hint, error, className = "", "aria-describedby": extra, ...props }: SelectFieldProps) {
+  return <FieldFrame id={id} label={label} hint={hint} error={error}>
+    <select {...props} id={id} aria-describedby={describedBy({ id, label, hint, error, "aria-describedby": extra })}
+      aria-invalid={error ? true : props["aria-invalid"]}
+      className={`${controlClass(!!error)} ${className}`} />
+  </FieldFrame>;
+}
+export const legendClass = "mb-3 text-lg font-semibold text-ink";
+// One choice out of several. The radiogroup role lets the group itself be announced as required or invalid.
+export function ChoiceGroup({ id, legend, hint, error, required, children }: {
+  id: string; legend: string; hint?: string; error?: string; required?: boolean; children: ReactNode;
+}) {
+  return <fieldset id={id} role="radiogroup" aria-required={required} aria-invalid={error ? true : undefined}
+    aria-describedby={describedBy({ id, label: legend, hint, error })} className="min-w-0">
+    <legend className={legendClass}>{legend}</legend>
+    {hint && <p id={`${id}-hint`} className="mb-3 text-sm text-muted">{hint}</p>}
+    <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    {error && <p id={`${id}-error`} className={`mt-2 ${errorTextClass}`}>{error}</p>}
+  </fieldset>;
+}
+export function Choice({ label, detail, ...props }: Omit<ComponentPropsWithoutRef<"input">, "type"> & { label: string; detail?: string }) {
+  return <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-input border border-control bg-surface px-4 py-3 text-text">
+    <input {...props} type="radio" className="mt-0.5 size-5 shrink-0 accent-primary" />
+    <span className="min-w-0 [overflow-wrap:anywhere]">
+      <span className="block font-semibold">{label}</span>
+      {detail && <span className="block text-sm text-muted">{detail}</span>}
+    </span>
+  </label>;
 }

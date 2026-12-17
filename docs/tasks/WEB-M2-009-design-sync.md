@@ -41,6 +41,15 @@ Before Milestone 2 feature work starts, the design mockups in `docs/design` and 
 7. **Calendar:** deferred out of Milestone 2; recorded as API work to request.
 8. **Request flow (for WEB-M2-001/002):** the form picks one of the doctor's published services; phone and email are separate typed fields; cancellation is only through the signed link (no "Cancel this request" button on the confirmation screen).
 
+### Owner amendments (2026-12-15)
+
+These replace the matching parts of the decisions above; the mockups in `docs/design` still show the earlier layout.
+
+- **Width (replaces 2):** every page spans the whole screen with side gutters; there is no page container. Text and forms inside provider, admin and status blocks stay at a readable width. The directory has 4 columns at `2xl`.
+- **Header (changes 3):** one row with the wordmark, "For doctors", an expandable language menu and the account button. "Find a doctor" is removed because the directory is the default page. The menu is a native `<details>` of `<a hreflang>` links.
+- **Search bar:** one pill with a specialty and a city segment and a round search button. Free-text search stays an API request.
+- **Sign-in:** signed-out provider and admin pages show one full-screen sign-in page with Google only. Colours stay the WEB-M1-019 tokens (decision 1).
+
 Additional rows decided with the owner: "Popular" specialty chips → Reject (the specialty select covers it). "Credentials verified" badge → Reject.
 
 Pinned client 0.7.0 rechecked after `npm ci`. It carries every field the Build rows use: `PublicDoctorSummary` (`slug`, `displayName`, `photoMediaId`, `specialty`, `cities`); `PublicProfileResponse` (`biography`, `credentials`, `locations`, `services`, `specialty`); `PublicCredential` (`title`, `issuer`, `issuedOn`); `PublicPracticeLocation` (`label`, `displayAddress`, `city`). `ProfileResponse` carries `slug`. No admin review response carries a slug.

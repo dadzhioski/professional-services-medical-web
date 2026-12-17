@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { Heading, Notice, buttonClass, readableMainClass } from "@/components/ui/presentation";
+import { Heading, Notice, readableMainClass } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
+import { LoginView } from "@/features/provider-account/login-view";
 import { outcomeMessage } from "@/features/media/form";
 import { startOnboarding } from "@/features/provider-onboarding/actions";
 import { OnboardingChecklist } from "@/features/provider-onboarding/checklist";
@@ -20,8 +21,6 @@ import { isLocale, translator } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ notice?: string; approval?: string }> };
-
-const linkClass = buttonClass();
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const { locale } = await params;
@@ -42,13 +41,7 @@ export default async function OnboardingPage({ params, searchParams }: Props) {
   const path = `/${locale}/provider/onboarding`;
   if (account.state !== "authenticated") {
     const loginHref = await googleLoginHref(locale);
-    return <><SiteHeader locale={locale} path={path} current="workspace" /><main id="main-content" tabIndex={-1} className={readableMainClass}>
-      <Surface className="space-y-6">
-        <Heading>{t("onboarding.heading")}</Heading>
-        <Notice>{t(`account.${safeNotice ?? account.state}`)}</Notice>
-        <a className={linkClass} href={loginHref}>{t("account.login")}</a>
-      </Surface>
-    </main></>;
+    return <LoginView locale={locale} path={path} state={safeNotice ?? account.state} loginHref={loginHref} />;
   }
   // Progress comes only from the API, read in parallel with the visitor's own session and never cached.
   // Record reads are ignored until the context confirms a workspace.

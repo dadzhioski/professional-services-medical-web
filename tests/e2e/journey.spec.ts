@@ -193,12 +193,12 @@ test("a doctor goes from sign-in to an anonymous, JavaScript-free public profile
     expect((await visitor.context.request.get(fixture + `/api/v1/public/media/${evidence.split("/")[4]}/content`)).status()).toBe(404);
 
     await visitor.page.goto(`${origin}/en/doctors`);
-    await visitor.page.getByLabel(t("directory.specialty")).selectOption({ label: "Cardiology" });
-    await visitor.page.getByLabel(t("directory.city")).selectOption({ label: "Skopje" });
+    await visitor.page.getByLabel(t("directory.searchWhat")).selectOption({ label: "Cardiology" });
+    await visitor.page.getByLabel(t("directory.searchWhere")).selectOption({ label: "Skopje" });
     await visitor.page.getByRole("button", { name: t("directory.apply") }).click();
     await expect(visitor.page.getByRole("main").getByRole("link", { name: doctorName })).toBeVisible();
     expectPublicOnly(await visitor.page.content(), evidence);
-    await visitor.page.getByLabel(t("directory.specialty")).selectOption({ label: "Dermatology" });
+    await visitor.page.getByLabel(t("directory.searchWhat")).selectOption({ label: "Dermatology" });
     await visitor.page.getByRole("button", { name: t("directory.apply") }).click();
     await expect(visitor.page.getByText(t("directory.noMatch"))).toBeVisible();
 
