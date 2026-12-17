@@ -15,15 +15,15 @@ Available in this repository:
 
 Not available:
 
-- **The pinned client has no appointment-request capability.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.9.0` (WEB-M1-016). Client 0.10.0 was released on 2026-12-17 (confirmed from the API release workflow, not from the registry). It adds submission, email confirmation, the intake setting and the doctor inbox with its decisions, but no visitor status, cancellation or proposal-answer methods (API-M2-007). WEB-M2-003 adopts it.
-- **API Milestone 2 is not released.** The API repository now has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 005 (email, intake settings, abuse protection, submission) are on its `main`; API-M2-006 to 011 are planned. Every data-backed task below stays blocked until a published client contains its capability.
+- **The pinned client has no visitor signed-link methods.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.10.0` (WEB-M2-003, 2026-12-17). It has submission, email confirmation, the intake setting and the doctor inbox with its decisions. Visitor status, cancellation and proposal answers (API-M2-007) are missing. See the [capability matrix](../tasks/WEB-M2-003-appointment-client-adoption.md#capability-matrix-0100).
+- **API Milestone 2 is only partly released.** The API repository has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 006 (email, intake settings, abuse protection, submission, doctor inbox) are on its `main` and in client 0.10.0; API-M2-007 to 011 are open. A data-backed task below stays blocked until the pinned client contains its capability.
 - No `src/features/appointment-request` code, routes, translations or fixture routes exist.
 
 Open items carried in from Milestone 1 that affect Milestone 2 work:
 
 | Item | Effect on Milestone 2 |
 |---|---|
-| WEB-M1-016 (free-text qualifications, client 0.9.0) is merged into `main` together with this note | No longer blocks WEB-M2-003, which upgrades from 0.9.0 |
+| WEB-M1-016 (free-text qualifications, client 0.9.0) is merged into `main` | No longer blocks WEB-M2-003, which upgraded from 0.9.0 |
 | WEB-M1-019 (visual refresh) is merged to `main` | No longer blocks WEB-M2-002 |
 | `scripts/edge-container-exception.json` (go-jose v3 in Caddy) lapsed 2026-11-11; the owner extended it on 2026-11-13 to 2026-11-27 and on 2026-12-15 to 2026-12-29 | The edge image scan fails again after that date unless a fix is published or the owner approves another extension; blocks edge validation and releases, not task planning |
 | Live API, Google, media and non-production checks from WEB-M1-012 are unexecuted | WEB-M2-008 does not close them; they stay Milestone 1 obligations |
@@ -80,7 +80,6 @@ The WEB-M2-001 decisions change these drafted tasks. These task files are not ed
 
 | Task | Change |
 |---|---|
-| WEB-M2-003 | Link the API tasks. Record which client release contains each capability |
 | WEB-M2-004 | Idempotency key, API error codes, confirmation by redirect, the `sq` to `mk` rule, the privacy page, and the dependencies on 010 and 011 |
 | WEB-M2-005 | Add the email-confirmation page `/[locale]/requests/verify/[token]`, which no task owns. One message for all invalid links instead of distinct expired, used and invalid states |
 | WEB-M2-006 | Add doctor cancellation and the waiting count on the workspace page |
