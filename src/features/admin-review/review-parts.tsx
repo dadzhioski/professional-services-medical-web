@@ -6,7 +6,6 @@ import { reviewOutcomes } from "./outcomes";
 export const linkClass = "inline-block py-2 font-semibold text-primary underline underline-offset-4";
 export const decisionLinkClass = buttonClass("secondary");
 
-export const formatDate = (locale: Locale, date: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(date);
 // Registration and submission times are instants, shown in UTC so every reviewer reads the same value.
 export const formatInstant = (locale: Locale, date: Date) =>
   new Intl.DateTimeFormat(locale, { dateStyle: "long", timeStyle: "long", timeZone: "UTC" }).format(date);

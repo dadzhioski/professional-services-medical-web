@@ -4,16 +4,17 @@ import { translator, type Locale } from "@/lib/i18n";
 
 export type PriceEntry = { name: string; price?: string; description?: string };
 // Display content only: already-translated, already-formatted text. The API adapter owns all contract mapping.
-export type CredentialEntry = { heading: string; issuer?: string; issued?: string; expiry?: string };
 export type LocationEntry = { label?: string; address: string; city?: string };
+// Provider-authored plain text pasted from a CV; shown with its line breaks, never as markup.
+export type Qualifications = { education?: string | null; specialties?: string | null; certificates?: string | null };
 
 const listItemClass = "space-y-1 rounded-input border border-border bg-canvas p-4 leading-relaxed";
 
 // Display content only. The eventual API adapter owns all contract mapping.
 export function ProfilePresentation({ locale, name, introduction, photo, nested = false, specialties = [], cities = [],
-  credentials = [], services = [], locations = [], aside }: {
+  qualifications = {}, services = [], locations = [], aside }: {
   locale: Locale; name: string; introduction?: string; photo?: ReactNode; nested?: boolean; specialties?: readonly string[];
-  cities?: readonly string[]; credentials?: readonly CredentialEntry[]; services?: readonly PriceEntry[];
+  cities?: readonly string[]; qualifications?: Qualifications; services?: readonly PriceEntry[];
   locations?: readonly LocationEntry[]; aside?: ReactNode;
 }) {
   const t = translator(locale);
@@ -22,8 +23,10 @@ export function ProfilePresentation({ locale, name, introduction, photo, nested 
   const summary = specialties.filter(item => item.trim()).join(", ");
   const place = cities.filter(item => item.trim()).join(", ");
   const specialtyItems = specialties.filter(item => item.trim());
-  const credentialItems = credentials.filter(item => item.heading.trim());
   const locationItems = locations.filter(item => item.address.trim());
+  const text = (value?: string | null) => value?.trim() ? <p className="whitespace-pre-line leading-relaxed">{value.trim()}</p> : null;
+  const education = text(qualifications.education);
+  const certificates = text(qualifications.certificates);
   const sections = <div className="min-w-0 space-y-6">
     {introduction?.trim() && <Section id="profile-introduction" level={level} title={t("profile.introduction")}><p className="whitespace-pre-line leading-relaxed">{introduction}</p></Section>}
     {/* Informational only: patients cannot choose services; the doctor decides at the examination. */}
@@ -43,16 +46,13 @@ export function ProfilePresentation({ locale, name, introduction, photo, nested 
       </table>
       <p className="text-sm text-muted">{t("profile.priceNote")}</p>
     </Section>}
-    {specialtyItems.length > 0 && <Section id="profile-specialties" level={level} title={t("profile.specialties")}>
-      <ul className="list-disc space-y-1 pl-5">{specialtyItems.map((item, index) => <li key={index}>{item}</li>)}</ul>
+    {/* Chosen specialties first, then the doctor's own free-text specialty description. */}
+    {(specialtyItems.length > 0 || qualifications.specialties?.trim()) && <Section id="profile-specialties" level={level} title={t("profile.specialties")}>
+      {specialtyItems.length > 0 && <ul className="list-disc space-y-1 pl-5">{specialtyItems.map((item, index) => <li key={index}>{item}</li>)}</ul>}
+      {text(qualifications.specialties)}
     </Section>}
-    {credentialItems.length > 0 && <Section id="profile-credentials" level={level} title={t("profile.credentials")}>
-      <ul className="space-y-3">{credentialItems.map((item, index) => <li key={index} className={listItemClass}>
-        <p className="font-semibold text-ink">{item.heading}</p>
-        {item.issuer && <p>{item.issuer}</p>}
-        {(item.issued || item.expiry) && <p className="text-sm text-muted">{[item.issued, item.expiry].filter(Boolean).join(" · ")}</p>}
-      </li>)}</ul>
-    </Section>}
+    {education && <Section id="profile-education" level={level} title={t("profile.education")}>{education}</Section>}
+    {certificates && <Section id="profile-certificates" level={level} title={t("profile.certificates")}>{certificates}</Section>}
     {/* Label and address only: no map (no third-party scripts) and no hours (not in the public response). */}
     {locationItems.length > 0 && <Section id="profile-locations" level={level} title={t("profile.locations")}>
       <ul className="grid gap-3 sm:grid-cols-2">{locationItems.map((item, index) => <li key={index} className={listItemClass}>

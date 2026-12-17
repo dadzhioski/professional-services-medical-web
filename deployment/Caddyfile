@@ -38,7 +38,6 @@
 	@web_upload {
 		method POST
 		path /mk/provider/profile /en/provider/profile /bg/provider/profile /sq/provider/profile
-		path /mk/provider/credentials /en/provider/credentials /bg/provider/credentials /sq/provider/credentials
 	}
 	handle @web_upload {
 		log_append route web-upload

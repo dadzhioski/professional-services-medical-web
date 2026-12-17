@@ -15,7 +15,7 @@ Available in this repository:
 
 Not available:
 
-- **No appointment-request capability in any client.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.7.0`; the newest release found is 0.9.0 (used by the unmerged WEB-M1-016 branch; on 2026-12-16 confirmed from the API release workflow, not from the registry). Neither contains an appointment-request, consent, signed-link, proposal or notification method or model.
+- **The pinned client has no appointment-request capability.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.9.0` (WEB-M1-016). Client 0.10.0 was released on 2026-12-17 (confirmed from the API release workflow, not from the registry). It adds submission, email confirmation, the intake setting and the doctor inbox with its decisions, but no visitor status, cancellation or proposal-answer methods (API-M2-007). WEB-M2-003 adopts it.
 - **API Milestone 2 is not released.** The API repository now has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 005 (email, intake settings, abuse protection, submission) are on its `main`; API-M2-006 to 011 are planned. Every data-backed task below stays blocked until a published client contains its capability.
 - No `src/features/appointment-request` code, routes, translations or fixture routes exist.
 
@@ -23,10 +23,9 @@ Open items carried in from Milestone 1 that affect Milestone 2 work:
 
 | Item | Effect on Milestone 2 |
 |---|---|
-| WEB-M1-016 (free-text qualifications, client 0.9.0) is implemented on its branch but not merged to `main` | WEB-M2-003 upgrades from whatever `main` pins at that time; merge 016 first to avoid two competing client upgrades |
+| WEB-M1-016 (free-text qualifications, client 0.9.0) is merged into `main` together with this note | No longer blocks WEB-M2-003, which upgrades from 0.9.0 |
 | WEB-M1-019 (visual refresh) is merged to `main` | No longer blocks WEB-M2-002 |
 | `scripts/edge-container-exception.json` (go-jose v3 in Caddy) lapsed 2026-11-11; the owner extended it on 2026-11-13 to 2026-11-27 and on 2026-12-15 to 2026-12-29 | The edge image scan fails again after that date unless a fix is published or the owner approves another extension; blocks edge validation and releases, not task planning |
-| Local `node_modules` holds client 0.9.0 while the lock file pins 0.7.0 | Run `npm ci` before relying on local type checks on `main` or WEB-M1-019 |
 | Live API, Google, media and non-production checks from WEB-M1-012 are unexecuted | WEB-M2-008 does not close them; they stay Milestone 1 obligations |
 
 ## Task backlog
