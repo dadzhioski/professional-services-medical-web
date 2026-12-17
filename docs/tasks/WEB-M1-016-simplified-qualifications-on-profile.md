@@ -106,6 +106,8 @@ Rebase evidence (2026-12-03): rebased onto `main` at `83ec554` (after WEB-M1-018
 
 Merge evidence (2026-12-17): `main` at `604be16` merged in (Next.js 16.5.1, the sign-in page, WEB-M2-001 and WEB-M2-002). Passed: lint, typecheck, 959 unit tests, 49 policy tests, API-client policy (0.9.0), dependency and secret gates, production build, 294 desktop/mobile browser scenarios and `git diff --check`. The follow-ups and unexecuted live checks above stay open.
 
+Edge upload route (2026-12-17): the owner approved removing the four `/provider/credentials` paths from the upload matcher in `deployment/Caddyfile`, because `make validate-production-config` requires it to list exactly the pages that render image uploads. This is the one exception to "no change to Caddy" above and closes the Caddyfile follow-up. The remaining `/provider/profile` limits are unchanged. Passed locally: edge configuration validation, image smoke, routing, API-unavailable, upload, restart and 10 edge browser tests, 49 policy tests, and both container scans. The local web image took the locked 0.9.0 client from the npm cache (same integrity hash) because the local token cannot read the registry.
+
 ## Verification
 
 Use the repository's pinned toolchain and existing installed dependencies; run `npm ci` if installation is needed. For build/type generation, use an existing valid configuration or this synthetic origin (no API process is required):

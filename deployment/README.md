@@ -46,7 +46,7 @@ Web's image health check calls its own `/healthz`, independently of the API. Cad
 - `/api/*` reaches `api:8080` with the complete path and query preserved. Bare `/api` follows the web route and currently returns 404.
 - Other paths reach `web:3000`; `/system-status` remains dynamically server-rendered and renders its translated fallback after a bounded API failure.
 - API proxy dial timeout is 2 seconds and header/read/write timeouts are 6 seconds. Web proxy dial timeout is 2 seconds and header/read/write timeouts are 10 seconds. The web API wrapper retains its five-second abort.
-- Image uploads (WEB-M1-008) have their own route: `POST` to `/{locale}/provider/profile` or `/{locale}/provider/credentials` waits up to 50 seconds for the response (header and read timeouts; Caddy's read deadline also covers the wait for headers), allows 30 seconds for writing the request to the web, and accepts bodies up to 12 MB.
+- Image uploads (WEB-M1-008) have their own route: `POST` to `/{locale}/provider/profile` waits up to 50 seconds for the response (header and read timeouts; Caddy's read deadline also covers the wait for headers), allows 30 seconds for writing the request to the web, and accepts bodies up to 12 MB.
   - The web bounds each upload action at 40 seconds in total (upload call 25 seconds, other calls 5 seconds each). Users therefore get the web's translated outcome rather than an empty edge 504.
   - Every other web request body is capped at 1 MB, which matches the Next.js Server Action default; Caddy answers oversized bodies with an empty 413.
   - `make validate-production-config` checks that the route lists exactly the localized pages that render image uploads, and that the web budget ends at least 5 seconds before the edge timeout.
