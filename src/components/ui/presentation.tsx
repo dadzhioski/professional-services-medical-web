@@ -71,3 +71,33 @@ export function TextAreaField({ id, label, hint, error, className = "", "aria-de
       className={`${controlClass(!!error)} min-h-40 ${className}`} />
   </FieldFrame>;
 }
+type SelectFieldProps = ComponentPropsWithoutRef<"select"> & Described;
+export function SelectField({ id, label, hint, error, className = "", "aria-describedby": extra, ...props }: SelectFieldProps) {
+  return <FieldFrame id={id} label={label} hint={hint} error={error}>
+    <select {...props} id={id} aria-describedby={describedBy({ id, label, hint, error, "aria-describedby": extra })}
+      aria-invalid={error ? true : props["aria-invalid"]}
+      className={`${controlClass(!!error)} ${className}`} />
+  </FieldFrame>;
+}
+export const legendClass = "mb-3 text-lg font-semibold text-ink";
+// One choice out of several. The radiogroup role lets the group itself be announced as required or invalid.
+export function ChoiceGroup({ id, legend, hint, error, required, children }: {
+  id: string; legend: string; hint?: string; error?: string; required?: boolean; children: ReactNode;
+}) {
+  return <fieldset id={id} role="radiogroup" aria-required={required} aria-invalid={error ? true : undefined}
+    aria-describedby={describedBy({ id, label: legend, hint, error })} className="min-w-0">
+    <legend className={legendClass}>{legend}</legend>
+    {hint && <p id={`${id}-hint`} className="mb-3 text-sm text-muted">{hint}</p>}
+    <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    {error && <p id={`${id}-error`} className={`mt-2 ${errorTextClass}`}>{error}</p>}
+  </fieldset>;
+}
+export function Choice({ label, detail, ...props }: Omit<ComponentPropsWithoutRef<"input">, "type"> & { label: string; detail?: string }) {
+  return <label className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-input border border-control bg-surface px-4 py-3 text-text">
+    <input {...props} type="radio" className="mt-0.5 size-5 shrink-0 accent-primary" />
+    <span className="min-w-0 [overflow-wrap:anywhere]">
+      <span className="block font-semibold">{label}</span>
+      {detail && <span className="block text-sm text-muted">{detail}</span>}
+    </span>
+  </label>;
+}
