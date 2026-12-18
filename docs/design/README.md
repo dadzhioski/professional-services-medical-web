@@ -74,7 +74,7 @@ Classes: **Build** = done in WEB-M2-009. **Done** = already implemented before W
 | Header card: portrait, name, specialty, city | Build | WEB-M2-009 | Cities from published locations |
 | "Credentials verified" badge | Reject | Owner, 2026-11-16 | Admin review does not verify each claim; the credentials list stands alone |
 | "Accepting new patients", languages, sub-specialty | API | API owner | Not in the public profile response |
-| "Request an appointment" CTA and "not a booking" note | M2 | WEB-M2-004 | Not shown until submission works |
+| "Request an appointment" CTA and "not a booking" note | M2 | WEB-M2-004 | Built; shown for doctors who accept requests, once the owner's legal copy exists |
 | "Call the practice", practice contact card | API | API owner | No contact fields in the public response |
 | Tab bar | Reject | Decision 5 | Needs JavaScript; no in-page nav |
 | About | Done | WEB-M1 | `biography` |

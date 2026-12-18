@@ -12,7 +12,7 @@ import { RequestForm } from "../../src/features/appointment-request/request-form
 import { requestStates, StatusPanel } from "../../src/features/appointment-request/status-panel";
 import { localeCodes, translator, type Locale } from "../../src/lib/i18n";
 
-// The components are not routed yet, so static markup is served with the built stylesheet.
+// Component states as static markup with the built stylesheet; public-request.spec.ts covers the routed journey.
 const require = createRequire(resolve("package.json"));
 const path = "/appointment-request-fixture";
 const long = "SyntheticLongContent".repeat(12);

@@ -54,7 +54,8 @@ test.each([
   { ...published, education: 1 }, { ...published, specialties: ["Synthetic"] }, { ...published, certificates: {} },
   { ...published, services: [{ name: "Synthetic", price: { amount: "1e3", currency: "EUR" } }] },
   { ...published, locations: [{ ...published.locations[0], countryCode: "Macedonia" }] },
-  { ...published, locations: [null] },
+  { ...published, locations: [null] }, { ...published, acceptsAppointmentRequests: "yes" },
+  { ...published, services: [{ name: "Synthetic", id: 5 }] }, { ...published, locations: [{ ...published.locations[0], timeZone: 5 }] },
 ])("malformed payloads are unavailable %#", async payload => {
   fetchMock.mockResolvedValueOnce(Response.json(payload));
   expect(await readPublicProfile("dr-synthetic")).toEqual({ state: "unavailable" });

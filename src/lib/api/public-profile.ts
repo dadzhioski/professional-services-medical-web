@@ -14,10 +14,11 @@ const list = <T>(value: unknown, valid: (item: T) => boolean) =>
 export const reference = (value: PublicReference | undefined) => value === undefined ||
   (!!value && identifier(value.id) && identifier(value.code) &&
     (value.labels === undefined || (!!value.labels && Object.values(value.labels).every(optionalText))));
-const service = (value: PublicService) => text(value.name) && optionalText(value.description) &&
+const service = (value: PublicService) => text(value.name) && optionalText(value.id) && optionalText(value.description) &&
   (value.price === undefined || value.price === null ||
     (typeof value.price.amount === "string" && amountPattern.test(value.price.amount) && typeof value.price.currency === "string"));
-const location = (value: PublicPracticeLocation) => text(value.displayAddress) && optionalText(value.label) &&
+const location = (value: PublicPracticeLocation) => text(value.displayAddress) && optionalText(value.id) && optionalText(value.timeZone) &&
+  optionalText(value.label) &&
   (value.countryCode === undefined || (typeof value.countryCode === "string" && /^[A-Z]{2}$/.test(value.countryCode))) &&
   reference(value.city);
 
@@ -26,6 +27,7 @@ function valid(profile: PublicProfileResponse | undefined, slug: string): profil
   return !!profile && profile.slug === slug && text(profile.displayName) && optionalText(profile.biography) &&
     optionalText(profile.photoMediaId) && reference(profile.specialty) && optionalText(profile.education) &&
     optionalText(profile.specialties) && optionalText(profile.certificates) &&
+    (profile.acceptsAppointmentRequests === undefined || typeof profile.acceptsAppointmentRequests === "boolean") &&
     list(profile.services, service) && list(profile.locations, location);
 }
 

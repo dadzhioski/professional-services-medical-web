@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { cardClass, Heading, Notice, pageContainerClass } from "@/components/ui/presentation";
+import { buttonClass, cardClass, Heading, Notice, pageContainerClass } from "@/components/ui/presentation";
+import { requestNotice } from "@/features/appointment-request/notice";
+import { requestChoices, requestPath } from "@/features/appointment-request/submission";
 import { OwnerImage } from "@/features/media/owner-image";
 import { ProfilePresentation } from "@/features/professional-profile/presentation";
 import { publicContent } from "@/features/public-profile/content";
@@ -42,6 +44,14 @@ function PrivacyNote({ locale }: { locale: Locale }) {
     <h2 id="profile-privacy" className="text-lg font-semibold text-ink">{t("publicProfile.privacyTitle")}</h2>
     <p className="text-sm leading-relaxed">{t("publicProfile.privacyNote")}</p>
   </section>;
+}
+
+function RequestLink({ locale, slug }: { locale: Locale; slug: string }) {
+  const t = translator(locale);
+  return <div className="space-y-2 pt-2">
+    <a href={requestPath(locale, slug)} className={buttonClass()}>{t("request.heading")}</a>
+    <p className="text-sm text-muted">{t("request.notice")}</p>
+  </div>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -88,6 +98,7 @@ export default async function PublicProfilePage({ params }: Props) {
     <ProfilePresentation locale={locale} name={profile.displayName!} introduction={profile.biography ?? undefined}
       photo={photoPath && <OwnerImage path={photoPath} alt="" />} specialties={content.specialties} cities={content.cities}
       qualifications={content.qualifications} services={content.services} locations={content.locations}
+      action={requestNotice(locale) && requestChoices(profile, locale) && <RequestLink locale={locale} slug={profile.slug!} />}
       aside={<PrivacyNote locale={locale} />} />
     {/* Escaped serialization keeps supplied text inert inside the script element. */}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structured) }} />

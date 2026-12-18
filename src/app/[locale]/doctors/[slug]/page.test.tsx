@@ -81,6 +81,28 @@ for (const locale of localeCodes) {
     });
   });
 }
+const accepting: PublicProfileResponse = { ...published, acceptsAppointmentRequests: true,
+  services: [{ ...published.services![0], id: "s1" }], locations: [{ ...published.locations![0], id: "l1" }] };
+test.each(localeCodes)("%s: a doctor who accepts requests gets one link to the form and nothing else changes", async locale => {
+  const t = translator(locale);
+  ready();
+  const before = { data: jsonLd(await render$(locale)), metadata: await generateMetadata(params(locale)) };
+  ready(accepting);
+  const html = await render$(locale);
+  const links = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll(`a[href="/${locale}/doctors/dr-synthetic/request"]`)];
+  expect(links.map(link => link.textContent)).toEqual([t("request.heading")]);
+  expect(html).toContain(t("request.notice"));
+  expect({ data: jsonLd(html), metadata: await generateMetadata(params(locale)) }).toEqual(before);
+});
+test("no request link without the setting, a choice or a consent notice", async () => {
+  for (const change of [{ acceptsAppointmentRequests: false }, { services: [] }, { locations: published.locations }]) {
+    ready({ ...accepting, ...change });
+    expect(await render$()).not.toContain("/request");
+  }
+  ready(accepting);
+  vi.stubEnv("PUBLIC_ORIGIN", "https://medical.example.test");
+  expect(await render$()).not.toContain("/request");
+});
 test("optional data can be absent without empty sections, photo or structured groups", async () => {
   ready({ slug: "dr-synthetic", displayName: "Synthetic Doctor", photoMediaId: null });
   const html = await render$();

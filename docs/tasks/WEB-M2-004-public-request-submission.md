@@ -1,16 +1,32 @@
 # WEB-M2-004: Let a visitor submit an appointment request from a public profile
 
-- **Status:** BLOCKED (drafted 2026-11-13) on WEB-M2-001 decisions and the submission capability in WEB-M2-003
+- **Status:** IMPLEMENTED LOCALLY (2026-12-18), hidden on every HTTPS host until the owner supplies the legal copy. Human review, live API and non-production checks are open
 - **Target repository:** `professional-services-medical-web`
-- **Depends on:** WEB-M2-001 (decisions 2, 3, 4, 7, 8, 9); WEB-M2-002; WEB-M2-003 submission capability
-- **Related ADRs:** WEB-ADR-0001, [WEB-ADR-0006](../adr/WEB-ADR-0006-milestone-1-experience-and-security-boundaries.md); WEB-ADR-0007 (must be accepted for the parts this task implements)
-- **Cross-repository dependency:** API Milestone 2 submission, consent and rate-limit task(s), to be linked when created
+- **Depends on:** WEB-M2-001 (decisions 2, 3, 4, 7, 8, 9); WEB-M2-002; WEB-M2-003 submission capability. Before real use: the owner's legal copy and WEB-M2-010. Before production: WEB-M2-011
+- **Related ADRs:** WEB-ADR-0001, [WEB-ADR-0006](../adr/WEB-ADR-0006-milestone-1-experience-and-security-boundaries.md); [WEB-ADR-0007](../adr/WEB-ADR-0007-appointment-request-privacy-and-signed-links.md) (Accepted)
+- **Cross-repository dependency:** [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md), in client 0.10.0
 - **Design reference:** [`docs/design`](../design/README.md), aligned by WEB-M2-009 on 2026-11-16; the request call to action and "not a booking" note were removed from `Main.dc.html` and belong to this task, with the form in `Request.dc.html`.
 - **Risk:** High
 
 ## Goal
 
 An anonymous visitor opens a published doctor's profile, submits a minimal request with consent and sees a confirmation, without an account and without JavaScript.
+
+## Amendments (2026-12-18)
+
+- **Legal copy (owner, 2026-12-18):** build now, keep it off. The consent statement, notice, version ID and retention period are still missing. `src/features/appointment-request/notice.ts` holds them as one versioned unit for each language, outside the translation dictionaries. Until `ownerNotice` is set there, marked synthetic copy is used where `PUBLIC_ORIGIN` is plain HTTP (loopback only). On HTTPS the profile link is hidden, and the form and `/[locale]/privacy` return not-found.
+- **Privacy page:** `/[locale]/privacy` belongs to this task.
+- **Consent version:** `<id>-<locale>`, checked again on submission. If the notice changed since the form was shown, the visitor is asked to consent again.
+- **Language:** `sq` pages send `mk` as the request locale.
+- **Confirmation:** a successful submission redirects to the form route with `?sent=1`.
+- **Idempotency:** each rendered form has a random key, kept across failed attempts. A new key is issued only when the API says the key was used with other details (`422`).
+- **API results:** `400` problems map to fields, `404` leads to not-found, `429` is "limited", everything else is "unavailable".
+- **Fill time:** at least three seconds.
+
+## Known limits
+
+- Without JavaScript, when the whole API is down, the form cannot be shown again, so the entered values are lost. They are kept when only the submission fails, and always with JavaScript.
+- The public profile does not say which services are offered at which location, so a visitor can choose a pair that the API rejects. The form then explains it at the location field.
 
 ## Allowed scope
 
@@ -43,11 +59,11 @@ An anonymous visitor opens a published doctor's profile, submits a minimal reque
 
 ## Acceptance criteria
 
-- [ ] A visitor reaches the form in one click from a published profile and can submit it without JavaScript.
-- [ ] Consent is required and the request is refused without it.
-- [ ] Invalid, rate-limited and unavailable outcomes are safe, translated and accessible.
-- [ ] No field or copy solicits detailed medical data; no visitor data appears in URLs or web logs.
-- [ ] Lint, types, unit tests, production build, browser tests and API-client policy pass.
+- [x] A visitor reaches the form in one click from a published profile and can submit it without JavaScript.
+- [x] Consent is required and the request is refused without it.
+- [x] Invalid, rate-limited and unavailable outcomes are safe, translated and accessible.
+- [x] No field or copy solicits detailed medical data; no visitor data appears in URLs or web logs.
+- [x] Lint, types, unit tests, production build, browser tests and API-client policy pass.
 - [ ] Human review of the Origin check, the forwarded-address handling and the environment boundary is recorded.
 
 ## Verification
