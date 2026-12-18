@@ -21,7 +21,7 @@
     "security:dependencies": "node scripts/audit-dependencies.mjs"
   },
   "dependencies": {
-    "@dadzhioski/professional-services-api-client": "0.9.0",
+    "@dadzhioski/professional-services-api-client": "0.10.0",
     "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
