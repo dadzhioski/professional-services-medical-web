@@ -2,7 +2,7 @@ FROM node:24.19.0-alpine@sha256:d32cdf619f63fe0471182d08996dd516c6275bb5fd31ae06
 # Explicit security patch versions; never ignore a fixable runtime finding.
 RUN apk add --no-cache --update-cache libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
     musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 \
-    busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34
+    busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35
 
 FROM base AS dependencies
 WORKDIR /app
