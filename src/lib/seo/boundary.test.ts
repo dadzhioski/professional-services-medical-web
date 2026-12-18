@@ -6,8 +6,9 @@ const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 const sources = (dir: string): string[] => readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap(entry =>
   entry.isDirectory() ? sources(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
 
-test("public profile and canonical modules are server-only", () => {
-  for (const path of ["src/lib/api/public-profile.ts", "src/lib/seo/canonical.ts"]) {
+test("public profile, submission, notice and canonical modules are server-only", () => {
+  for (const path of ["src/lib/api/public-profile.ts", "src/lib/api/appointment-requests.ts", "src/features/appointment-request/notice.ts",
+    "src/lib/seo/canonical.ts"]) {
     expect(read(path).startsWith('import "server-only";')).toBe(true);
   }
 });

@@ -12,10 +12,10 @@ const listItemClass = "space-y-1 rounded-input border border-border bg-canvas p-
 
 // Display content only. The eventual API adapter owns all contract mapping.
 export function ProfilePresentation({ locale, name, introduction, photo, nested = false, specialties = [], cities = [],
-  qualifications = {}, services = [], locations = [], aside }: {
+  qualifications = {}, services = [], locations = [], action, aside }: {
   locale: Locale; name: string; introduction?: string; photo?: ReactNode; nested?: boolean; specialties?: readonly string[];
   cities?: readonly string[]; qualifications?: Qualifications; services?: readonly PriceEntry[];
-  locations?: readonly LocationEntry[]; aside?: ReactNode;
+  locations?: readonly LocationEntry[]; action?: ReactNode; aside?: ReactNode;
 }) {
   const t = translator(locale);
   // Nested previews sit under a page section heading, so every level moves down.
@@ -70,6 +70,7 @@ export function ProfilePresentation({ locale, name, introduction, photo, nested 
         {nested ? <h3 className="text-2xl font-semibold leading-tight tracking-tight text-ink">{name}</h3> : <Heading>{name}</Heading>}
         {summary && <p className="text-lg text-muted">{summary}</p>}
         {place && <p className="text-muted">{place}</p>}
+        {action}
       </div>
     </div>
     {aside ? <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">

@@ -183,15 +183,25 @@ function catalog(req, res, url, organization, fail, json) {
 let sequence = 0;
 let identityMode = "up";
 let reuseAccount = false;
+// Anonymous appointment requests, by idempotency key: { slug, body, visitorAddress }.
+const requests = new Map();
+let requestMode = "up";
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://fixture.test");
   if (req.method === "POST" && url.pathname.startsWith("/control/identity/")) {
     identityMode = url.pathname.split("/").at(-1);
     if (identityMode === "reset") {
       sessions.clear(); organizations.clear(); profiles.clear(); services.clear(); locations.clear(); medical.clear();
-      media.clear(); administrators.clear(); reuseAccount = false; identityMode = "up";
+      media.clear(); administrators.clear(); requests.clear(); requestMode = "up"; reuseAccount = false; identityMode = "up";
     }
     if (identityMode === "same-account") { reuseAccount = true; identityMode = "up"; }
+    res.writeHead(204).end(); return;
+  }
+  if (url.pathname === "/control/requests" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([...requests.values()])); return;
+  }
+  if (req.method === "POST" && url.pathname.startsWith("/control/requests/")) {
+    requestMode = url.pathname.split("/").at(-1);
     res.writeHead(204).end(); return;
   }
   if (req.method === "POST" && url.pathname === "/control/admin/grant") {
@@ -278,7 +288,7 @@ const server = createServer((req, res) => {
     const slug = `dr-public-${sequence.toString(16).padStart(6, "0")}`;
     profiles.set(organizationId, { profileId: `synthetic-private-profile-${organizationId}`, organizationId, slug,
       displayName: url.searchParams.get("name") ?? "Dr. Synthetic Public", biography: 'Synthetic public biography <script>alert("x")</script>',
-      publicationState: "PUBLISHED", photoMediaId, version: 3, education: "Synthetic University\nMedicine <b>degree</b>",
+      publicationState: "PUBLISHED", acceptingRequests: url.searchParams.has("accepting"), photoMediaId, version: 3, education: "Synthetic University\nMedicine <b>degree</b>",
       specialties: "Synthetic interventional cardiology", certificates: "Synthetic course", evidenceMediaIds: [proofMediaId] });
     medical.set(organizationId, { medicalProfileId: randomUUID(), organizationId, licenseNumber: "synthetic-private-licence",
       registrationBody: "synthetic-private-registration", specialtyId: specialty.id, version: 1 });
@@ -297,6 +307,37 @@ const server = createServer((req, res) => {
       if (profile.publicationState === "PUBLISHED") profile.publicationState = "UNPUBLISHED";
     }
     res.writeHead(204).end(); return;
+  }
+  const submission = /^\/api\/v1\/public\/profiles\/([^/]+)\/appointment-requests$/.exec(url.pathname);
+  if (submission && req.method === "POST") {
+    // Anonymous like the API: a cookie, CSRF token or unknown body field is a web defect.
+    res.setHeader("Cache-Control", "no-store");
+    const fail = (status, extra = {}) => { res.writeHead(status, { "Content-Type": "application/problem+json" })
+      .end(JSON.stringify({ detail: "synthetic-private-error", ...extra })); };
+    if (identityMode === "down" || requestMode === "down") { fail(503); return; }
+    if (requestMode === "limited") { res.setHeader("Retry-After", "60"); fail(429); return; }
+    const key = req.headers["idempotency-key"];
+    if (req.headers.cookie || req.headers["x-csrf-token"] || !/^[A-Za-z0-9_-]{16,128}$/.test(key ?? "")) { fail(400); return; }
+    readJson(req, res, fail, body => {
+      const slug = decodeURIComponent(submission[1]);
+      const known = requests.get(key);
+      if (known) { if (JSON.stringify(known.body) === JSON.stringify(body)) res.writeHead(202).end(); else fail(422); return; }
+      const profile = [...profiles.values()].find(item => item.slug === slug && item.publicationState === "PUBLISHED" && item.acceptingRequests &&
+        !suspended(organizationById(item.organizationId)));
+      if (!profile) { fail(404); return; }
+      const allowed = ["name", "email", "phone", "locale", "serviceId", "locationId", "preferences", "consentNoticeVersion"];
+      const owned = (store, id) => store.get(id)?.organizationId === profile.organizationId;
+      if (Object.keys(body).some(name => !allowed.includes(name)) || !["en", "bg", "mk"].includes(body.locale) || !body.consentNoticeVersion) { fail(400); return; }
+      const errors = [];
+      if (!owned(services, body.serviceId)) errors.push({ field: "serviceId", code: "NOT_OFFERED" });
+      if (!owned(locations, body.locationId)) errors.push({ field: "locationId", code: "NOT_OFFERED" });
+      const today = new Date().toISOString().slice(0, 10);
+      body.preferences.forEach(({ date }, index) => { if (date <= today) errors.push({ field: `preferences[${index}].date`, code: "NOT_IN_FUTURE" }); });
+      if (errors.length) { fail(400, { errors }); return; }
+      requests.set(key, { slug, body, visitorAddress: req.headers["x-visitor-ip"] ?? null });
+      res.writeHead(202).end();
+    });
+    return;
   }
   const publicProfile = /^\/api\/v1\/public\/profiles\/([^/]+)$/.exec(url.pathname);
   const publicPhoto = /^\/api\/v1\/public\/media\/([^/]+)\/content$/.exec(url.pathname);
@@ -342,12 +383,13 @@ const server = createServer((req, res) => {
     const owned = store => [...store.values()].filter(record => record.organizationId === key);
     res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
       slug: profile.slug, displayName: profile.displayName, biography: profile.biography, photoMediaId: profile.photoMediaId,
+      acceptsAppointmentRequests: !!profile.acceptingRequests,
       specialty: reference.specialties.find(item => item.id === medical.get(key)?.specialtyId),
       education: profile.education ?? null, specialties: profile.specialties ?? null, certificates: profile.certificates ?? null,
       // Deprecated and always empty from client 0.8.0 on.
       credentials: [],
-      services: owned(services).map(({ name, description, price }) => ({ name, description, price })),
-      locations: owned(locations).map(({ label, displayAddress, countryCode, cityId }) => ({ label, displayAddress, countryCode, city: city(cityId) })),
+      services: owned(services).map(({ serviceId, name, description, price }) => ({ id: serviceId, name, description, price })),
+      locations: owned(locations).map(({ locationId, label, displayAddress, countryCode, cityId }) => ({ id: locationId, timeZone: "Europe/Skopje", label, displayAddress, countryCode, city: city(cityId) })),
     }));
     return;
   }
