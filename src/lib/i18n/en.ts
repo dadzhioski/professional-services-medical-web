@@ -456,6 +456,19 @@ export const messages = {
   "request.details.location": "Location",
   "request.details.time": "Time",
   "request.details.proposedTime": "Proposed time",
+  "request.verify.submit": "Confirm email address",
+  "request.verify.pending": "Confirming…",
+  "request.link.limited": "Too many attempts were made. Please try again later.",
+  "request.link.unavailable": "This did not work right now. Please try again.",
+  "request.details.preferredTimes": "Preferred times",
+  "request.link.changed": "The request was not cancelled, because it is no longer as it was shown to you. This is how it stands now.",
+  "request.link.cancelled": "Your cancellation was received. Open the link again later to see the request.",
+  "request.cancel.open": "Cancel the request",
+  "request.cancel.heading": "Cancel this request?",
+  "request.cancel.text": "The doctor will be told. You cannot undo this.",
+  "request.cancel.submit": "Yes, cancel it",
+  "request.cancel.pending": "Cancelling…",
+  "request.cancel.keep": "Keep the request",
 } as const;
 
 export type TranslationKey = keyof typeof messages;

@@ -15,8 +15,8 @@ Available in this repository:
 
 Not available:
 
-- **The pinned client has no visitor signed-link methods.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.10.0` (WEB-M2-003, 2026-12-17). It has submission, email confirmation, the intake setting and the doctor inbox with its decisions. Visitor status, cancellation and proposal answers (API-M2-007) are missing. See the [capability matrix](../tasks/WEB-M2-003-appointment-client-adoption.md#capability-matrix-0100).
-- **API Milestone 2 is only partly released.** The API repository has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 006 (email, intake settings, abuse protection, submission, doctor inbox) are on its `main` and in client 0.10.0; API-M2-007 to 011 are open. A data-backed task below stays blocked until the pinned client contains its capability.
+- **The pinned client covers every request task.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.11.0` (WEB-M2-005, 2026-12-21). It adds visitor status, cancellation, proposal answers and link re-send (API-M2-007) to the methods of 0.10.0. See the [capability matrix](../tasks/WEB-M2-003-appointment-client-adoption.md#capability-matrix-0110).
+- **API Milestone 2 is only partly released.** The API repository has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 008 (email, intake settings, abuse protection, submission, doctor inbox, signed links, expiry) are on its `main` and in client 0.11.0; API-M2-009 to 011 are open. A data-backed task below stays blocked until the pinned client contains its capability.
 - **Legal copy for requests.** The form, its profile link and the privacy page exist (WEB-M2-004) but stay hidden on HTTPS hosts until the owner supplies the consent statement, privacy notice and retention period.
 
 Open items carried in from Milestone 1 that affect Milestone 2 work:
@@ -76,11 +76,10 @@ flowchart TD
 
 ### Amendments needed before a task starts
 
-The WEB-M2-001 decisions change these drafted tasks. WEB-M2-002 was amended on 2026-12-16 and WEB-M2-004 on 2026-12-18; the files below are not edited yet.
+The WEB-M2-001 decisions change these drafted tasks. WEB-M2-002 was amended on 2026-12-16, WEB-M2-004 and WEB-M2-005 on 2026-12-18; the file below is not edited yet.
 
 | Task | Change |
 |---|---|
-| WEB-M2-005 | Add the email-confirmation page `/[locale]/requests/verify/[token]`, which no task owns. One message for all invalid links instead of distinct expired, used and invalid states |
 | WEB-M2-006 | Add doctor cancellation and the waiting count on the workspace page |
 
 ## API work to request

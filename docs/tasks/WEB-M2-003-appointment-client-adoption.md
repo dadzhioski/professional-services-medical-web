@@ -1,6 +1,6 @@
 # WEB-M2-003: Adopt a published API client with appointment-request capability
 
-- **Status:** IMPLEMENTED LOCALLY (2026-12-17) — client 0.10.0 pinned; API-M2-007 capabilities absent; live API and non-production checks not executed
+- **Status:** IMPLEMENTED LOCALLY (2026-12-17 with client 0.10.0; amended 2026-12-21 for 0.11.0, which completes the capabilities). Live API and non-production checks not executed
 - **Target repository:** `professional-services-medical-web`
 - **Depends on:** A published client release from API Milestone 2; explicit owner approval of the exact version; WEB-M1-016 merged or its client upgrade otherwise reconciled
 - **Related ADRs:** WEB-ADR-0002, WEB-ADR-0005
@@ -40,16 +40,24 @@ The exact published contract for appointment requests is pinned and its capabili
 - Published by the API `Release client` workflow, run 50037910176, from API commit `c329134` (prepared in `853d625`, [API-M2-010](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-010-contract-and-release-readiness.md), which itself stays open).
 - Existing models only gain optional fields, so no existing wrapper or fixture changed.
 
-## Capability matrix (0.10.0)
+### Release 0.11.0 (2026-12-21)
 
-| Capability | API task | Generated methods and models | 0.10.0 | Web consumer |
+- Adopted within WEB-M2-005: approved by the owner on 2026-12-18 with that plan, as the first release with the signed-link methods.
+- Registry integrity `sha512-g8FwlrjKQRx6zPZrP2Ewlhp8ciub7Dx1aYwWrPUq2pPlL4V8GfIwztqZgT2NEPLvXdVnkz7QQwO01lHWA46ECA==`, the same as in the lock file. Shasum `5db706f6eb279d4124a0420865fb9a850061b79d`.
+- Published by the API `Release client` workflow, run 50330836902, from API commit `b48094b`.
+- The contract only gains operations and models, so no existing wrapper or fixture changed.
+
+## Capability matrix (0.11.0)
+
+| Capability | API task | Generated methods and models | In client | Web consumer |
 |---|---|---|---|---|
-| Intake setting | [API-M2-003](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-003-request-intake-settings.md) | `ProfileApi.updateProfileRequestIntake`; `RequestIntakeRequest`; `ProfileResponse.acceptingRequests`; `PublicProfileResponse.acceptsAppointmentRequests` | Present | WEB-M2-010, 004 |
-| Submission | [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md) | `PublicApi.submitAppointmentRequest`; `SubmitAppointmentRequest`, `PreferredTime`; `id` on `PublicService` and `PublicPracticeLocation`, `timeZone` on the location | Present | WEB-M2-004 |
-| Email confirmation | [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md) | `PublicApi.verifyAppointmentRequest`; `VerifyAppointmentRequest` | Present | WEB-M2-005 |
-| Doctor list and decisions | [API-M2-006](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-006-doctor-request-inbox.md) | `AppointmentRequestsApi`: `listAppointmentRequests`, `getAppointmentRequest`, `confirmAppointmentRequest`, `declineAppointmentRequest`, `proposeAppointmentTime`, `cancelAppointmentRequest` | Present | WEB-M2-006 |
-| Signed-link status and cancellation | [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) | None | **Absent** | WEB-M2-005 |
-| Visitor answer to a proposal | [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) | None | **Absent** | WEB-M2-007 |
+| Intake setting | [API-M2-003](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-003-request-intake-settings.md) | `ProfileApi.updateProfileRequestIntake`; `RequestIntakeRequest`; `ProfileResponse.acceptingRequests`; `PublicProfileResponse.acceptsAppointmentRequests` | Since 0.10.0 | WEB-M2-010, 004 |
+| Submission | [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md) | `PublicApi.submitAppointmentRequest`; `SubmitAppointmentRequest`, `PreferredTime`; `id` on `PublicService` and `PublicPracticeLocation`, `timeZone` on the location | Since 0.10.0 | WEB-M2-004 |
+| Email confirmation | [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md) | `PublicApi.verifyAppointmentRequest`; `VerifyAppointmentRequest` | Since 0.10.0 | WEB-M2-005 |
+| Doctor list and decisions | [API-M2-006](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-006-doctor-request-inbox.md) | `AppointmentRequestsApi`: `listAppointmentRequests`, `getAppointmentRequest`, `confirmAppointmentRequest`, `declineAppointmentRequest`, `proposeAppointmentTime`, `cancelAppointmentRequest` | Since 0.10.0 | WEB-M2-006 |
+| Signed-link status and cancellation | [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) | `PublicApi`: `viewVisitorAppointmentRequest`, `cancelVisitorAppointmentRequest`; `ViewVisitorRequest`, `VisitorActionRequest`, `VisitorRequestResponse` | Since 0.11.0 | WEB-M2-005 |
+| Visitor answer to a proposal | [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) | `PublicApi`: `acceptAppointmentProposal`, `declineAppointmentProposal` | Since 0.11.0 | WEB-M2-007 |
+| Re-send my link | API-M2-007 | `PublicApi.resendAppointmentRequestLinks`; `ResendLinksRequest` | Since 0.11.0 | None yet |
 
 ## Contract observations
 
@@ -67,7 +75,6 @@ Read from the installed package and from the API source at the release commit. N
 
 ## Requests to the API owner
 
-- API-M2-007: visitor status, cancellation and proposal answers. Blocks the status and cancellation part of WEB-M2-005, and WEB-M2-007. Until it and its web pages are released, the manage links in visitor emails cannot load a request.
 - Which services are offered at which location, in the public profile. Without it a visitor can pick a pair that the API rejects with `NOT_AVAILABLE_FOR_SERVICE`.
 - Type the `errors` and `code` problem fields in the contract.
 

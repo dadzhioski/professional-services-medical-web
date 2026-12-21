@@ -6,7 +6,7 @@ export const requestStates = ["confirmEmail", "emailConfirmed", "pending", "prop
   "cancelled", "expired", "linkInvalid", "unavailable", "unknown"] as const;
 export type RequestState = (typeof requestStates)[number];
 // Already translated and formatted text; the time names its time zone.
-export type RequestDetails = { doctor?: string; service?: string; location?: string; time?: string };
+export type RequestDetails = { doctor?: string; service?: string; location?: string; time?: string; preferred?: string[] };
 // These states have no trustworthy request behind them, so supplied details are never shown.
 const withoutDetails: readonly RequestState[] = ["linkInvalid", "unavailable", "unknown"];
 
@@ -21,12 +21,15 @@ export function StatusPanel({ locale, state, details = {}, children }: {
     [t("request.details.location"), details.location],
     [t(state === "proposed" ? "request.details.proposedTime" : "request.details.time"), details.time],
   ] as const).filter(([, value]) => value?.trim());
+  const preferred = withoutDetails.includes(state) ? [] : details.preferred ?? [];
   return <div className={`min-w-0 max-w-3xl space-y-4 p-6 [overflow-wrap:anywhere] sm:p-8 ${cardClass}`}>
     <Heading>{t(`request.status.${state}.title`)}</Heading>
     <p>{t(`request.status.${state}.text`)}</p>
-    {rows.length > 0 && <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
+    {rows.length + preferred.length > 0 && <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[auto_minmax(0,1fr)]">
       {rows.map(([term, value]) => <div key={term} className="contents">
         <dt className="text-muted">{term}</dt><dd className="mb-2 font-semibold text-ink sm:mb-0">{value}</dd></div>)}
+      {preferred.length > 0 && <div className="contents"><dt className="text-muted">{t("request.details.preferredTimes")}</dt>
+        <dd className="mb-2 font-semibold text-ink sm:mb-0"><ol>{preferred.map(item => <li key={item}>{item}</li>)}</ol></dd></div>}
     </dl>}
     {children}
   </div>;

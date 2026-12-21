@@ -9,8 +9,9 @@
 	header {
 		-Server
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
 	}
+	# Only a default: the signed-link pages send a stricter policy (WEB-ADR-0007).
+	header ?Referrer-Policy strict-origin-when-cross-origin
 	@secure{args[0]} protocol https
 	header @secure{args[0]} Strict-Transport-Security "max-age=31536000"
 }

@@ -186,19 +186,39 @@ let reuseAccount = false;
 // Anonymous appointment requests, by idempotency key: { slug, body, visitorAddress }.
 const requests = new Map();
 let requestMode = "up";
+// One emailed confirmation link, usable once, and every call made with any link.
+const verifyToken = "synthetic-verify-token_0123456789-ABCDEFGHI";
+let emailConfirmed = false;
+let linkCalls = [];
+// The request behind the one manage link. Controls merge changes into it, like a doctor's decision.
+const manageToken = "synthetic-manage-token_0123456789-ABCDEFGHI";
+const managedRequest = () => ({ state: "PENDING", version: 1, allowedActions: ["CANCEL"], appointmentTime: null, proposedTime: null,
+  doctorName: "Dr. Synthetic", doctorSlug: "dr-0000link", serviceName: "Synthetic consultation", locationAddress: "Synthetic street 1",
+  timeZone: "Europe/Skopje", preferences: [{ date: "2027-01-04", period: "MORNING" }, { date: "2027-01-05", period: "EVENING" }] });
+let managed = managedRequest();
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://fixture.test");
   if (req.method === "POST" && url.pathname.startsWith("/control/identity/")) {
     identityMode = url.pathname.split("/").at(-1);
     if (identityMode === "reset") {
       sessions.clear(); organizations.clear(); profiles.clear(); services.clear(); locations.clear(); medical.clear();
-      media.clear(); administrators.clear(); requests.clear(); requestMode = "up"; reuseAccount = false; identityMode = "up";
+      media.clear(); administrators.clear(); requests.clear(); requestMode = "up"; emailConfirmed = false; linkCalls = []; managed = managedRequest(); reuseAccount = false; identityMode = "up";
     }
     if (identityMode === "same-account") { reuseAccount = true; identityMode = "up"; }
     res.writeHead(204).end(); return;
   }
   if (url.pathname === "/control/requests" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([...requests.values()])); return;
+  }
+  if (url.pathname === "/control/links" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ emailConfirmed, state: managed.state, calls: linkCalls })); return;
+  }
+  if (url.pathname === "/control/links" && req.method === "POST") {
+    readJson(req, res, status => res.writeHead(status).end(), body => {
+      managed = { ...managed, ...body, version: managed.version + 1 };
+      res.writeHead(204).end();
+    });
+    return;
   }
   if (req.method === "POST" && url.pathname.startsWith("/control/requests/")) {
     requestMode = url.pathname.split("/").at(-1);
@@ -336,6 +356,33 @@ const server = createServer((req, res) => {
       if (errors.length) { fail(400, { errors }); return; }
       requests.set(key, { slug, body, visitorAddress: req.headers["x-visitor-ip"] ?? null });
       res.writeHead(202).end();
+    });
+    return;
+  }
+  const link = /^\/api\/v1\/public\/appointment-requests\/(verification|view|cancellation)$/.exec(url.pathname);
+  if (link && req.method === "POST") {
+    res.setHeader("Cache-Control", "no-store");
+    const fail = (status, extra = {}) => { res.writeHead(status, { "Content-Type": "application/problem+json" })
+      .end(JSON.stringify({ detail: "synthetic-private-error", ...extra })); };
+    if (identityMode === "down" || requestMode === "down") { fail(503); return; }
+    if (requestMode === "limited") { res.setHeader("Retry-After", "60"); fail(429); return; }
+    if (req.headers.cookie || req.headers["x-csrf-token"]) { fail(400); return; }
+    readJson(req, res, fail, body => {
+      linkCalls.push(link[1]);
+      if (link[1] === "verification") {
+        if (body.token !== verifyToken || emailConfirmed) { fail(404); return; }
+        emailConfirmed = true;
+        res.writeHead(204).end();
+        return;
+      }
+      if (body.token !== manageToken) { fail(404); return; }
+      // As in the API: a repeated cancellation returns the current state, whatever the version.
+      if (link[1] === "cancellation" && managed.state !== "CANCELLED") {
+        if (body.version !== managed.version) { fail(409, { code: "STALE_VERSION" }); return; }
+        if (!managed.allowedActions.includes("CANCEL")) { fail(409, { code: "INVALID_STATE" }); return; }
+        managed = { ...managed, state: "CANCELLED", allowedActions: [], version: managed.version + 1 };
+      }
+      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(managed));
     });
     return;
   }

@@ -15,6 +15,8 @@ const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const json = (res, status, body) => res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" })
   .end(JSON.stringify(body));
 function provider(req, res, path) {
+  // Anonymous: like the API, every link token it does not know gets the same 404.
+  if (path.startsWith("/api/v1/public/appointment-requests/")) return json(res, 404, { detail: "synthetic-private-error" });
   if (!session.test(req.headers.cookie ?? "")) return json(res, 401, { detail: "synthetic-private-error" });
   if (path === "/api/v1/account") return json(res, 200, { accountId: "synthetic-private-account", emailVerified: true, sessionExpiresAt: "2099-01-01T00:00:00Z" });
   if (path === "/api/v1/me") return json(res, 200, { organizationId: "synthetic-private-org", approvalState: "PENDING", approvalRevision: 1, suspended: false });
