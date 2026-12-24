@@ -1,7 +1,7 @@
 # WEB-ADR-0007: Appointment-request privacy, signed links and abuse boundaries
 
 - **Status:** Accepted (owner, 2026-12-16). Implementation still needs the tests and human review under Enforcement; WEB-M2-011 needs its own approval
-- **Date:** 2026-12-16
+- **Date:** 2026-12-16; referrer policy amended by the owner on 2026-12-18
 - **Related tasks:** WEB-M2-001, WEB-M2-002, WEB-M2-004, WEB-M2-005, WEB-M2-006, WEB-M2-007, WEB-M2-011
 
 ## Context
@@ -26,7 +26,7 @@ The web submits forms server-side, so the API sees the web container and not the
 - The token is a path segment on the web page. The web sends it to the API only in a `POST` body through the generated client.
 - `GET` never changes state. Confirming an email, cancelling and answering a proposal are each a `POST` from a button, with the existing Origin check against `PUBLIC_ORIGIN`.
 - Every invalid token gets the same translated message, matching the API's single `404`.
-- Pages are `noindex, nofollow`, `no-store` and `Referrer-Policy: no-referrer`, and load no external resources.
+- Pages are `noindex, nofollow`, `no-store` and `Referrer-Policy: same-origin`, and load no external resources. Caddy's own referrer policy is only a default, so this value reaches the browser.
 - Tokens never appear in logs, metadata, canonical or alternate-language links, or links to other pages. Language links on these pages go to the directory in that language.
 
 ### Visitor address
@@ -50,6 +50,7 @@ The web submits forms server-side, so the API sees the web container and not the
 - **Token in a query string:** query strings are copied into more logs and analytics tools than paths.
 - **Changing state when a link is opened:** email scanners open links and would confirm or cancel requests.
 - **Different messages for expired and used links:** more helpful, but the API deliberately does not distinguish them, so that tokens cannot be probed.
+- **`Referrer-Policy: no-referrer`:** the original decision. With it, browsers send `Origin: null` with plain form posts. Next.js refuses those, so the buttons would need JavaScript, or the Origin check would have to accept `null` for every Server Action. `same-origin` keeps the link from all other sites. Only this product's own server can receive it as a referrer, and it logs no request headers.
 - **Trusting the whole edge network for `X-Visitor-IP`:** any visitor reaching the API through Caddy could choose their own rate-limit identity.
 
 ## Consequences

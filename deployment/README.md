@@ -52,7 +52,8 @@ Web's image health check calls its own `/healthz`, independently of the API. Cad
   - `make validate-production-config` checks that the route lists exactly the localized pages that render image uploads, and that the web budget ends at least 5 seconds before the edge timeout.
 - Proxy-generated failures have an empty response body and safe HTTP error status. Ordinary API responses, including business errors, retain their contract; the edge does not sanitize arbitrary API business payloads.
 - Caddy trusts no external forwarded-header sender. Tests inject spoofed forwarded values and verify replacement. Adding another trusted proxy requires review.
-- Responses remove `Server`, set `nosniff` and `strict-origin-when-cross-origin`, and set one-year HSTS on HTTPS only, without preload or includeSubDomains. No new CSP is introduced.
+- Caddy adds `Referrer-Policy: strict-origin-when-cross-origin` only when the web or API sends none. The signed-link pages (`/{locale}/requests/…`) send `same-origin`, and the routing test checks both.
+- Responses remove `Server`, set `nosniff`, and set one-year HSTS on HTTPS only, without preload or includeSubDomains. No new CSP is introduced.
 - Access logs omit the complete request object, response headers, user ID and error trace/ID. They retain status, timing, size and a constant `api`/`web` route category instead of arbitrary URLs. Raw `http.log.error` logs are excluded because they contain upstream/request details; safe access statuses and health checks remain observable. Runtime startup/TLS diagnostics remain available.
 - Docker rotates each service's logs at 10 MiB, retaining five files (approximately 50 MiB/service). This is a size bound, not a time-based retention promise. Never enable debug/request-body logging or credentials logging in production.
 

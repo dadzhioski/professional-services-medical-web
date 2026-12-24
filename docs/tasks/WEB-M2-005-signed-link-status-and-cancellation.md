@@ -1,15 +1,30 @@
 # WEB-M2-005: Show request status and allow cancellation through a signed email link
 
-- **Status:** BLOCKED (drafted 2026-11-13) on WEB-M2-001 decisions and the signed-link capability in WEB-M2-003
+- **Status:** IMPLEMENTED LOCALLY (2026-12-21) on client 0.11.0. Human review of the signed-link boundary and the Caddy change, live API and non-production checks are open
 - **Target repository:** `professional-services-medical-web`
 - **Depends on:** WEB-M2-001 (decisions 4, 5, 6); WEB-M2-002; WEB-M2-003 signed-link capability
-- **Related ADRs:** WEB-ADR-0001, WEB-ADR-0004; WEB-ADR-0007 (signed-link boundary must be accepted)
-- **Cross-repository dependency:** API Milestone 2 signed-link, cancellation and email task(s), to be linked when created
+- **Related ADRs:** WEB-ADR-0001, WEB-ADR-0004; [WEB-ADR-0007](../adr/WEB-ADR-0007-appointment-request-privacy-and-signed-links.md) (Accepted)
+- **Cross-repository dependency:** [API-M2-005](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-005-anonymous-request-submission.md) (email confirmation, in client 0.10.0); [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) (status and cancellation, in client 0.11.0)
 - **Risk:** High
 
 ## Goal
 
 A visitor who opens the link from their email sees the current state of their request and can cancel it, with no account, and the link is not leaked, cached, indexed or triggered by automated link scanners.
+
+## Amendments (2026-12-18)
+
+These replace the requirements below where they differ.
+
+- **Email confirmation:** `/[locale]/requests/verify/[token]` belongs to this task. Opening it calls nothing; only the button confirms. The result is shown after a redirect with `?result=`, so a refresh does not confirm again.
+- **Invalid links:** unknown, malformed, expired and used links show one message, because the API answers them with one `404`.
+- **Referrer policy (owner):** `same-origin` instead of `no-referrer`. The reason is in WEB-ADR-0007.
+- **Caddy (owner):** approved to turn its `Referrer-Policy` into a default that the web can override. No other edge change.
+- **Language links** on these pages go to the directory. Links without a language are not found.
+- **Cancelling:** a second step (`?cancel=1`) posts the version on screen. Every `409` leads back to the current state with one message. After a successful cancellation the page says so even when the request cannot be read again.
+- **Page titles** name the state, because the changed title announces the outcome to screen readers. They hold no name, service or time.
+- **Rate limit:** each page load makes one API view. Until WEB-M2-011 the API counts all visitors as one address, with a shared 60 views and actions per hour.
+- **Proposals:** the page shows a proposed time, but answering it is WEB-M2-007.
+- **Own address in the page:** Next.js embeds the address of the current page in its inline data, so the token is also there. It appears in no metadata or link.
 
 ## Allowed scope
 
