@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { addProof, changePublication, createProfile, readProfile, readPublication, removePhoto, removeProof, replacePhoto, saveProfile,
+import { addProof, changePublication, changeRequestIntake, createProfile, readProfile, readPublication, removePhoto, removeProof, replacePhoto, saveProfile,
   saveQualifications } from "./profile";
 import { sessionConfiguration } from "./session-transport";
 
@@ -378,6 +378,36 @@ describe("upload time budget", () => {
       await removePhoto(origin, "synthetic-session", vi.fn(), 3);
       expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([5_000, 5_000]);
     } finally { timeout.mockRestore(); }
+  });
+});
+
+describe("request intake", () => {
+  test.each([[true, "accepting"], [false, "notAccepting"]] as const)("sends %s with the version the owner saw", async (accept, state) => {
+    fetchMock.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(Response.json({ ...profile, acceptingRequests: accept, version: 4 }));
+    expect(await changeRequestIntake(origin, "synthetic-session", vi.fn(), accept, 3)).toEqual({ state });
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(`${init?.method} ${url}`).toBe("PUT http://localhost:8080/api/v1/profile/request-intake");
+    expect(JSON.parse(String(init?.body))).toEqual({ acceptingRequests: accept, version: 3 });
+    expect(new Headers(init?.headers).get("X-CSRF-TOKEN")).toBe("synthetic-csrf");
+  });
+  test.each([[400, "invalid"], [409, "conflict"], [404, "missing"], [401, "expired"], [403, "forbidden"], [500, "unavailable"]] as const)(
+    "maps HTTP %s without retrying", async (status, state) => {
+      fetchMock.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(problem(status));
+      expect(await changeRequestIntake(origin, "synthetic-session", vi.fn(), true, 3)).toEqual({ state });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+  test.each([{}, profile, { ...profile, acceptingRequests: false }, { ...profile, acceptingRequests: "true" }])(
+    "never reports success for a response that does not confirm the choice %#", async payload => {
+      fetchMock.mockResolvedValueOnce(csrf()).mockResolvedValueOnce(Response.json(payload));
+      expect(await changeRequestIntake(origin, "synthetic-session", vi.fn(), true, 3)).toEqual({ state: "unavailable" });
+    });
+  test("rejects a foreign origin before any API call", async () => {
+    expect(await changeRequestIntake("https://evil.test", "synthetic-session", vi.fn(), true, 3)).toEqual({ state: "forbidden" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  test("a malformed stored choice makes the profile unavailable", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ...profile, acceptingRequests: "true" }));
+    expect(await readProfile("synthetic-session")).toEqual({ state: "unavailable" });
   });
 });
 

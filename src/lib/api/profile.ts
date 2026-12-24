@@ -24,7 +24,7 @@ function valid(profile: ProfileResponse | null | undefined): profile is ProfileR
   profile.evidenceMediaIds = proofs;
   return optionalText(profile.displayName) && optionalText(profile.biography) && optionalText(profile.publicationState) &&
     optionalText(profile.photoMediaId) && optionalText(profile.education) && optionalText(profile.specialties) &&
-    optionalText(profile.certificates);
+    optionalText(profile.certificates) && (profile.acceptingRequests === undefined || typeof profile.acceptingRequests === "boolean");
 }
 
 // The API derives the organization from the session; callers never supply profile identifiers.
@@ -196,6 +196,27 @@ export async function removeProof(origin: string | null, session: string | undef
     } catch (error) {
       const rejected = photoRejection(error);
       if (rejected) return rejected;
+      throw error;
+    }
+  });
+  return result.ok ? result.value : { state: result.state };
+}
+
+export type RequestIntakeResult = { state: "accepting" | "notAccepting" | "invalid" | "conflict" | "missing" | IdentityState };
+
+// Only the owner's stored choice. The API alone decides whether the public profile offers requests.
+export async function changeRequestIntake(origin: string | null, session: string | undefined, apply: ApplySession,
+  accept: boolean, version: number): Promise<RequestIntakeResult> {
+  const result = await csrfMutation(origin, session, apply, async (configuration, token): Promise<RequestIntakeResult> => {
+    try {
+      const profile = await new ProfileApi(configuration).updateProfileRequestIntake(
+        { requestIntakeRequest: { acceptingRequests: accept, version } }, csrfHeader(token));
+      if (!valid(profile) || profile.acceptingRequests !== accept) return { state: "unavailable" };
+      return { state: accept ? "accepting" : "notAccepting" };
+    } catch (error) {
+      if (error instanceof ResponseError && error.response.status === 400) return { state: "invalid" };
+      if (error instanceof ResponseError && error.response.status === 404) return { state: "missing" };
+      if (error instanceof ResponseError && error.response.status === 409) return { state: "conflict" };
       throw error;
     }
   });

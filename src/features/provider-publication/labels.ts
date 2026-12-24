@@ -18,6 +18,7 @@ export function missingPart(part: string): { key: TranslationKey; page?: string;
 }
 
 export const publicationOutcomes = { published: "publication.outcome.published", unpublished: "publication.outcome.unpublished",
+  accepting: "intake.outcome.accepting", notAccepting: "intake.outcome.notAccepting",
   conflict: "publication.outcome.conflict", incomplete: "publication.outcome.incomplete", missing: "publication.outcome.missing",
   invalid: "records.invalid", signedOut: "account.signedOut", expired: "account.expired", forbidden: "account.forbidden",
   unavailable: "account.unavailable" } as const satisfies Record<string, TranslationKey>;

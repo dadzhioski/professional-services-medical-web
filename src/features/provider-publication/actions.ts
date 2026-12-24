@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { formRevision, formVersion } from "@/features/media/form";
 import { actionSession } from "@/features/provider-records/session";
 import { resubmitApproval } from "@/lib/api/organization";
-import { changePublication } from "@/lib/api/profile";
+import { changePublication, changeRequestIntake } from "@/lib/api/profile";
 import { isLocale } from "@/lib/i18n";
 
 // Every outcome reloads the page, so the API's latest eligibility, missing parts and version are what the owner sees next.
@@ -21,6 +21,16 @@ export async function changePublicationAction(locale: string, change: string, fo
   if (version === undefined) return reload(locale, "invalid");
   const { session, origin, apply } = await actionSession();
   const result = await changePublication(origin, session, apply, change === "publish", version);
+  reload(locale, result.state);
+}
+
+// Like publication, the choice is bound by the page and checked again here.
+export async function changeRequestIntakeAction(locale: string, change: string, form: FormData) {
+  if (!isLocale(locale) || (change !== "accept" && change !== "stop")) return;
+  const version = formVersion(form);
+  if (version === undefined) return reload(locale, "invalid");
+  const { session, origin, apply } = await actionSession();
+  const result = await changeRequestIntake(origin, session, apply, change === "accept", version);
   reload(locale, result.state);
 }
 

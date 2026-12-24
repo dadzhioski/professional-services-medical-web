@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Heading, Notice, buttonClass } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
+import { requestNotice } from "@/features/appointment-request/notice";
 import { outcomeMessage } from "@/features/media/form";
+import { SubmitButton } from "@/features/provider-onboarding/submit-button";
 import { approvalKey } from "@/features/provider-onboarding/workspace";
 import { publicationKey } from "@/features/provider-profile/fields";
-import { changePublicationAction } from "@/features/provider-publication/actions";
+import { changePublicationAction, changeRequestIntakeAction } from "@/features/provider-publication/actions";
 import { missingPart, publicationOutcomes } from "@/features/provider-publication/labels";
 import { DecisionConfirmation } from "@/features/provider-records/decision-confirmation";
 import { LoginView } from "@/features/provider-account/login-view";
 import { actionLinkClass, ProviderFrame, providerGate } from "@/features/provider-records/page-frame";
-import { readPublication } from "@/lib/api/profile";
+import { readProfile, readPublication } from "@/lib/api/profile";
 import { isLocale, translator } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +36,12 @@ export default async function PublicationPage({ params, searchParams }: Props) {
     return <LoginView locale={locale} path={path} state={gate.state} loginHref={gate.loginHref} />;
   }
   const { session, workspace } = gate;
-  const result = workspace.state === "ready" ? await readPublication(session) : undefined;
+  const [result, profile] = workspace.state === "ready" ? await Promise.all([readPublication(session), readProfile(session)]) : [];
   const failed = workspace.state !== "ready" && workspace.state !== "notOnboarded" ? workspace.state :
     result && result.state !== "ready" && result.state !== "missing" ? result.state : undefined;
   const publication = result?.state === "ready" ? result.publication : undefined;
+  // The owner's stored choice; undefined when it cannot be read.
+  const accepting = profile?.state === "ready" ? profile.profile.acceptingRequests : undefined;
   const query = await searchParams;
   const message = outcomeMessage(publicationOutcomes, query.outcome);
   // Eligibility is what the API reports; the API still refuses a publication it does not allow.
@@ -90,6 +94,22 @@ export default async function PublicationPage({ params, searchParams }: Props) {
           <a className={decisionLinkClass} href={`${path}?confirm=unpublish#publication-confirm`}>{t("publication.unpublish")}</a>
         </>}
         {publication.publicationState === "UNPUBLISHED" && <p>{t("publication.republishNote")}</p>}
+      </section>
+    </Surface>}
+    {publication && <Surface>
+      <section aria-labelledby="request-intake" className="space-y-4">
+        <h2 id="request-intake" className="text-xl font-semibold text-ink">{t("intake.heading")}</h2>
+        <p>{t("intake.description")}</p>
+        {profile?.state !== "ready" || accepting === undefined ? <p>{t("account.unavailable")}</p> : <>
+          <p className="font-semibold">{t(accepting ? "intake.on" : "intake.off")}</p>
+          {!requestNotice(locale) && <p>{t("intake.notOpen")}</p>}
+          {publication.suspended ? <p>{t("intake.suspended")}</p> :
+            // Easily reversed, so it needs no confirmation step.
+            <form action={changeRequestIntakeAction.bind(null, locale, accepting ? "stop" : "accept")}>
+              <input type="hidden" name="version" value={profile.profile.version} />
+              <SubmitButton label={t(accepting ? "intake.turnOff" : "intake.turnOn")} pendingLabel={t("publication.changing")} variant="secondary" />
+            </form>}
+        </>}
       </section>
     </Surface>}
   </ProviderFrame>;
