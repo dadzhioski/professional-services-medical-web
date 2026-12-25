@@ -43,7 +43,7 @@ Use [the task template](../tasks/TASK-TEMPLATE.md) conventions and assign one ta
 | [WEB-M2-006](../tasks/WEB-M2-006-provider-request-inbox-and-decisions.md) | A doctor lists requests and confirms, declines or proposes another time | WEB-M2-002; 003 (provider capability) |
 | [WEB-M2-007](../tasks/WEB-M2-007-visitor-proposal-response.md) | A visitor accepts or declines a proposed time through a signed link | WEB-M2-005, 006; 003 (proposal capability) |
 | [WEB-M2-008](../tasks/WEB-M2-008-milestone-acceptance.md) | Evidence for the visitor-to-doctor request journey | WEB-M2-004 through 007, 010, 011 |
-| WEB-M2-010 (task file not drafted) | A doctor turns appointment requests on or off. The setting is off by default, so no request form can appear without this task | 003 (intake setting, API-M2-003) |
+| [WEB-M2-010](../tasks/WEB-M2-010-request-intake-setting.md) | A doctor turns appointment requests on or off on the publication page. The setting is off by default | 003 (intake setting, API-M2-003) |
 | WEB-M2-011 (task file not drafted) | The web container has a fixed address on the edge network and Caddy removes any incoming `X-Visitor-IP`, so rate limits apply per visitor. Needs its own approval and review | Owner approval of the edge change; coordination with the API owner for `ABUSE_TRUSTED_PROXIES` |
 
 ```mermaid

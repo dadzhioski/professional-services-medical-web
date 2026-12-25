@@ -11,7 +11,7 @@ export const photoOutcomes = { ...shared, saved: "photo.saved", removed: "photo.
 export const proofOutcomes = { ...shared, saved: "proof.saved", removed: "proof.removed", conflict: "proof.conflict",
   full: "proof.full", missing: "proof.missing" } as const;
 const successes = ["saved", "removed", "approved", "rejected", "suspended", "reinstated", "published",
-  "unpublished", "resubmitted", "confirmed", "proposed", "declined", "cancelled"];
+  "unpublished", "resubmitted", "accepting", "notAccepting", "confirmed", "proposed", "declined", "cancelled"];
 
 // Outcomes arrive in the query string, so only allow-listed values become messages.
 export function outcomeMessage<T extends Record<string, TranslationKey>>(outcomes: T, value: unknown) {

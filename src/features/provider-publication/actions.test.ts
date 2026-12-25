@@ -5,11 +5,11 @@ const mocks = vi.hoisted(() => ({ getAll: vi.fn(), set: vi.fn(), get: vi.fn(),
 vi.mock("next/headers", () => ({ cookies: async () => mocks, headers: async () => mocks }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock("@/lib/api/profile", () => ({ changePublication: vi.fn() }));
+vi.mock("@/lib/api/profile", () => ({ changePublication: vi.fn(), changeRequestIntake: vi.fn() }));
 vi.mock("@/lib/api/organization", () => ({ resubmitApproval: vi.fn() }));
 import { resubmitApproval } from "@/lib/api/organization";
-import { changePublication } from "@/lib/api/profile";
-import { changePublicationAction, resubmitApplication } from "./actions";
+import { changePublication, changeRequestIntake } from "@/lib/api/profile";
+import { changePublicationAction, changeRequestIntakeAction, resubmitApplication } from "./actions";
 
 const form = (entries: Record<string, string>) => {
   const data = new FormData();
@@ -45,6 +45,23 @@ test("a missing version is invalid before any API call", async () => {
 test.each([["xx", "publish"], ["en", "approve"], ["en", "true"]])("ignores tampered arguments %s %s", async (locale, change) => {
   expect(await target(changePublicationAction(locale, change, form({ version: "4" })))).toBeUndefined();
   expect(changePublication).not.toHaveBeenCalled();
+});
+test.each([["accept", true, "accepting"], ["stop", false, "notAccepting"], ["accept", true, "conflict"]] as const)(
+  "%s requests sends the version the owner saw", async (change, accept, state) => {
+    vi.mocked(changeRequestIntake).mockResolvedValue({ state });
+    expect(await target(changeRequestIntakeAction("en", change, form({ version: "4" })))).toBe(page(state));
+    expect(changeRequestIntake).toHaveBeenCalledTimes(1);
+    const [origin, session, , flag, version] = vi.mocked(changeRequestIntake).mock.calls[0];
+    expect([origin, session, flag, version]).toEqual(["http://localhost:3000", "synthetic", accept, 4]);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/en/provider/publication");
+  });
+test("a request setting without a version is invalid before any API call", async () => {
+  expect(await target(changeRequestIntakeAction("en", "accept", form({})))).toBe(page("invalid"));
+  expect(changeRequestIntake).not.toHaveBeenCalled();
+});
+test.each([["xx", "accept"], ["en", "publish"], ["en", "true"]])("ignores tampered request settings %s %s", async (locale, change) => {
+  expect(await target(changeRequestIntakeAction(locale, change, form({ version: "4" })))).toBeUndefined();
+  expect(changeRequestIntake).not.toHaveBeenCalled();
 });
 test("resubmission sends the approval revision and returns to the checklist", async () => {
   vi.mocked(resubmitApproval).mockResolvedValue({ state: "resubmitted" });

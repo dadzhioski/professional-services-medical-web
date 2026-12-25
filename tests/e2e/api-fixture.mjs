@@ -470,7 +470,7 @@ const server = createServer((req, res) => {
     return;
   }
   if (url.pathname.startsWith("/api/auth/") || ["/api/v1/account", "/api/v1/me", "/api/v1/onboarding", "/api/v1/profile",
-    "/api/v1/profile/photo", "/api/v1/profile/publication", "/api/v1/profile/qualifications", "/api/v1/profile/evidence",
+    "/api/v1/profile/photo", "/api/v1/profile/publication", "/api/v1/profile/request-intake", "/api/v1/profile/qualifications", "/api/v1/profile/evidence",
     "/api/v1/approval/resubmission"].includes(url.pathname) || catalogPaths.test(url.pathname) ||
     /^\/api\/v1\/(media|admin|appointment-requests)(\/|$)/.test(url.pathname)) {
     res.setHeader("Cache-Control", "no-store");
@@ -637,7 +637,7 @@ const server = createServer((req, res) => {
       if (req.method === "GET") { if (profiles.has(key)) json(profiles.get(key)); else fail(404); return; }
       if (req.method === "POST") {
         if (!profiles.has(key)) profiles.set(key, { profileId: `synthetic-private-profile-${key}`, organizationId: key,
-          slug: `dr-${(++sequence).toString(16).padStart(8, "0")}`, displayName: null, biography: null, publicationState: "DRAFT", photoMediaId: null,
+          slug: `dr-${(++sequence).toString(16).padStart(8, "0")}`, displayName: null, biography: null, publicationState: "DRAFT", acceptingRequests: false, photoMediaId: null,
           education: null, specialties: null, certificates: null, evidenceMediaIds: [], version: 0 });
         json(profiles.get(key)); return;
       }
@@ -702,6 +702,21 @@ const server = createServer((req, res) => {
         return;
       }
       fail(405); return;
+    }
+    if (url.pathname === "/api/v1/profile/request-intake") {
+      const profile = profiles.get(key);
+      if (!profile) { fail(404); return; }
+      if (req.method !== "PUT") { fail(405); return; }
+      if (suspended(organization)) { fail(403); return; }
+      readJson(req, res, fail, input => {
+        if (typeof input.acceptingRequests !== "boolean" || !Number.isInteger(input.version)) { fail(400); return; }
+        if (input.version !== profile.version) { fail(409); return; }
+        if (input.acceptingRequests !== profile.acceptingRequests) {
+          Object.assign(profile, { acceptingRequests: input.acceptingRequests, version: profile.version + 1 });
+        }
+        json(profile);
+      });
+      return;
     }
     const mediaMatch = /^\/api\/v1\/media\/([^/]+)(\/content)?$/.exec(url.pathname);
     if (url.pathname === "/api/v1/media" && req.method === "POST") {
