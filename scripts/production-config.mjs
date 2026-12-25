@@ -58,6 +58,8 @@ export function validateTopology(config, smoke = false) {
   assert.deepEqual(Object.keys(caddy.networks), ["edge"]);
   assert.ok(web.networks.edge.aliases.includes("web"));
   assert.equal(web.environment.API_INTERNAL_URL, "http://api:8080");
+  // Synthetic consent copy is set only by the deploy workflow for non-production; a validated configuration never has it.
+  assert.ok([undefined, ""].includes(web.environment.REQUEST_NOTICE), "REQUEST_NOTICE must be empty in a validated configuration");
   // Older immutable releases predate this setting and remain rollback targets.
   if (web.environment.PUBLIC_ORIGIN !== undefined) {
     const origin = web.environment.PUBLIC_ORIGIN;

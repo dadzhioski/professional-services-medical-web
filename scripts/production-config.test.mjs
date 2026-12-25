@@ -87,3 +87,21 @@ test("only upload pages get the longer edge timeout and larger body limit", () =
   assert.throws(() => validateEdgeLimits(config(), { ...expected, uploadBudgetMs: 46_000 }));
   assert.throws(() => validateEdgeLimits(config(paths, 50 * s, 12_000_000), expected));
 });
+
+test("a validated configuration never carries the synthetic request notice (WEB-M2-012)", () => {
+  for (const smoke of [false, true]) {
+    const config = topology();
+    if (smoke) {
+      config.services.caddy.ports = [{ host_ip: "127.0.0.1", published: 0, target: 80, protocol: "tcp" }];
+      config.services.web.environment.PUBLIC_ORIGIN = "http://127.0.0.1";
+    }
+    for (const value of [undefined, ""]) {
+      config.services.web.environment.REQUEST_NOTICE = value;
+      validateTopology(config, smoke);
+    }
+    for (const value of ["synthetic", "anything"]) {
+      config.services.web.environment.REQUEST_NOTICE = value;
+      assert.throws(() => validateTopology(config, smoke), /REQUEST_NOTICE/);
+    }
+  }
+});

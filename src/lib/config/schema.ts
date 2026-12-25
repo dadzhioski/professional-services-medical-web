@@ -2,6 +2,8 @@ export type ServerEnvironment = Readonly<{
   nodeEnv: "development" | "test" | "production";
   apiInternalUrl: string;
   publicOrigin: string;
+  // True only where the deployment explicitly allows the marked synthetic consent notice on HTTPS (WEB-M2-012).
+  syntheticRequestNotice: boolean;
 }>;
 
 // Pure validation only: never read process.env or export secrets here.
@@ -9,6 +11,7 @@ export function parseServerEnvironment(input: {
   NODE_ENV?: string;
   API_INTERNAL_URL?: string;
   PUBLIC_ORIGIN?: string;
+  REQUEST_NOTICE?: string;
 }): ServerEnvironment {
   const nodeEnv = input.NODE_ENV;
   if (nodeEnv !== "development" && nodeEnv !== "test" && nodeEnv !== "production") {
@@ -43,5 +46,10 @@ export function parseServerEnvironment(input: {
   } catch {
     throw new Error("Invalid environment: PUBLIC_ORIGIN must be an HTTPS origin (HTTP only on loopback) without credentials, path, query, or fragment.");
   }
-  return Object.freeze({ nodeEnv, apiInternalUrl: origin, publicOrigin });
+  // Absent or empty keeps the owner-notice-or-loopback rule; the deploy workflow sets "synthetic" on non-production only.
+  const notice = input.REQUEST_NOTICE;
+  if (notice !== undefined && notice !== "" && notice !== "synthetic") {
+    throw new Error("Invalid environment: REQUEST_NOTICE must be empty or synthetic.");
+  }
+  return Object.freeze({ nodeEnv, apiInternalUrl: origin, publicOrigin, syntheticRequestNotice: notice === "synthetic" });
 }

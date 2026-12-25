@@ -22,3 +22,10 @@ test("does not exist without a notice or in another language", async () => {
   await expect(Page(props("en"))).rejects.toThrow("not-found");
   await expect(generateMetadata(props("en"))).rejects.toThrow("not-found");
 });
+test("an HTTPS host with REQUEST_NOTICE=synthetic shows the marked synthetic notice and stays unindexed (WEB-M2-012)", async () => {
+  vi.stubEnv("PUBLIC_ORIGIN", "https://non-prod.example.test");
+  vi.stubEnv("REQUEST_NOTICE", "synthetic");
+  const { container } = render(await Page(props("mk")));
+  expect(container).toHaveTextContent("SYNTHETIC TEST COPY (mk): this is not a real privacy notice");
+  expect(await generateMetadata(props("mk"))).toMatchObject({ robots: { index: false } });
+});

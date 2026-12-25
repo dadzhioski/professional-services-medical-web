@@ -12,6 +12,8 @@ services:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:8080
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?PUBLIC_ORIGIN is required}
+      # Empty except on non-production, where the deploy workflow sets "synthetic" (WEB-M2-012).
+      REQUEST_NOTICE: ${REQUEST_NOTICE:-}
     expose:
       - "3000"
     networks:

@@ -13,6 +13,7 @@ Keep actual configuration outside Git. `.env.production.example` contains synthe
 | `WEB_IMAGE` | Full-SHA web image; local smoke defaults to the current HEAD image |
 | `SITE_ADDRESS` | One approved DNS hostname, optionally prefixed by `https://`; validation defaults to `medical.example.test` |
 | `PUBLIC_ORIGIN` | Exact HTTPS web origin matching `SITE_ADDRESS`; the deploy workflow supplies `WEB_DEPLOY_ORIGIN` |
+| `REQUEST_NOTICE` | Empty by default. The deploy workflow sets `synthetic` for `non-production` only, which opens the appointment request form there with marked synthetic consent copy (WEB-M2-012). Production keeps it empty, and `validate-production-config` fails if it is set. The workflow trusts the chosen environment's label, so the `non-production` GitHub environment must never point `WEB_DEPLOY_HOST` or `WEB_DEPLOY_ORIGIN` at the production host |
 | `EDGE_NETWORK` | Host bootstrap defaults to `professional-services-edge`; integration always uses its own random network |
 | API client | Exact `@dadzhioski/professional-services-api-client@0.7.0`; smoke checks the image label against package/lock files |
 | `CADDY_IMAGE` | Full-SHA `professional-services-medical-edge` image; local checks default to current HEAD |
@@ -115,7 +116,8 @@ On the host the workflow, holding `flock` on
 2. runs `docker compose -p professional-services-medical-web -f <dir>/compose.yaml
    up -d --pull always --wait --wait-timeout 120 web caddy` with `WEB_IMAGE`,
    `CADDY_IMAGE`, `SITE_ADDRESS` (hostname of `WEB_DEPLOY_ORIGIN`),
-   `PUBLIC_ORIGIN` (`WEB_DEPLOY_ORIGIN`) and `EDGE_NETWORK=professional-services-edge`;
+   `PUBLIC_ORIGIN` (`WEB_DEPLOY_ORIGIN`), `EDGE_NETWORK=professional-services-edge`
+   and `REQUEST_NOTICE` (`synthetic` on `non-production`, empty on `production`);
 3. records the SHA in `web-state/current` (the replaced SHA moves to
    `web-state/previous`; every deploy is appended to `web-state/history`) and
    removes release directories older than an hour other than the active one.

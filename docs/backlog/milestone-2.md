@@ -17,7 +17,7 @@ Not available:
 
 - **The pinned client covers every request task.** `package.json` and the lock file pin `@dadzhioski/professional-services-api-client@0.11.0` (WEB-M2-005, 2026-12-21). It adds visitor status, cancellation, proposal answers and link re-send (API-M2-007) to the methods of 0.10.0. See the [capability matrix](../tasks/WEB-M2-003-appointment-client-adoption.md#capability-matrix-0110).
 - **API Milestone 2 is only partly released.** The API repository has [API-M2-001 to API-M2-011](../../../../professional-services-platform-api/professional-services-platform-api/docs/backlog/milestone-2.md). API-M2-002 to 008 (email, intake settings, abuse protection, submission, doctor inbox, signed links, expiry) are on its `main` and in client 0.11.0; API-M2-009 to 011 are open. A data-backed task below stays blocked until the pinned client contains its capability.
-- **Legal copy for requests.** The form, its profile link and the privacy page exist (WEB-M2-004) but stay hidden on HTTPS hosts until the owner supplies the consent statement, privacy notice and retention period.
+- **Legal copy for requests.** The form, its profile link and the privacy page exist (WEB-M2-004) but stay hidden on production until the owner supplies the consent statement, privacy notice and retention period. On non-production they are open with marked synthetic copy ([WEB-M2-012](../tasks/WEB-M2-012-synthetic-request-notice-on-non-production.md)).
 
 Open items carried in from Milestone 1 that affect Milestone 2 work:
 
@@ -45,6 +45,7 @@ Use [the task template](../tasks/TASK-TEMPLATE.md) conventions and assign one ta
 | [WEB-M2-008](../tasks/WEB-M2-008-milestone-acceptance.md) | Evidence for the visitor-to-doctor request journey | WEB-M2-004 through 007, 010, 011 |
 | [WEB-M2-010](../tasks/WEB-M2-010-request-intake-setting.md) | A doctor turns appointment requests on or off on the publication page. The setting is off by default | 003 (intake setting, API-M2-003) |
 | WEB-M2-011 (task file not drafted) | The web container has a fixed address on the edge network and Caddy removes any incoming `X-Visitor-IP`, so rate limits apply per visitor. Needs its own approval and review | Owner approval of the edge change; coordination with the API owner for `ABUSE_TRUSTED_PROXIES` |
+| [WEB-M2-012](../tasks/WEB-M2-012-synthetic-request-notice-on-non-production.md) | The request form opens on the non-production host with marked synthetic copy; production stays hidden until the owner's legal copy exists | 004, 010; owner approval of the production-exposure boundary |
 
 ```mermaid
 flowchart TD

@@ -62,13 +62,21 @@ jobs:
           directory="/opt/professional-services/web-releases/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           ssh "${options[@]}" -p "$DEPLOY_PORT" "$remote" "mkdir -p -m 700 /opt/professional-services/web-releases && mkdir -m 700 '$directory'"
           scp "${options[@]}" -P "$DEPLOY_PORT" deployment/compose.yaml deployment/Caddyfile "$remote:$directory/"
-          ssh "${options[@]}" -p "$DEPLOY_PORT" "$remote" bash -s -- "$directory" "$RELEASE_SHA" "$DEPLOY_ORIGIN" <<'REMOTE'
+          ssh "${options[@]}" -p "$DEPLOY_PORT" "$remote" bash -s -- "$directory" "$RELEASE_SHA" "$DEPLOY_ORIGIN" "$TARGET_ENVIRONMENT" <<'REMOTE'
           set -euo pipefail
           umask 077
           directory=$1
           sha=$2
           origin=$3
+          target=$4
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          # Marked synthetic consent copy opens the request form on non-production only; production waits for the
+          # owner's notice (WEB-M2-012). Derived from the chosen environment, never from a repository variable.
+          case "$target" in
+            non-production) request_notice=synthetic ;;
+            production) request_notice= ;;
+            *) echo 'Unknown target environment.' >&2; exit 1 ;;
+          esac
           state=/opt/professional-services/web-state
           mkdir -p "$state"
           exec 9>"$state/operation.lock"
@@ -78,6 +86,8 @@ jobs:
           export PUBLIC_ORIGIN="$origin"
           export SITE_ADDRESS="${origin#https://}"
           export EDGE_NETWORK=professional-services-edge
+          export REQUEST_NOTICE="$request_notice"
+          [[ "$target" != production || -z "$REQUEST_NOTICE" ]]
           compose=(docker compose -p professional-services-medical-web -f "$directory/compose.yaml")
           trap '"${compose[@]}" ps --all >&2 || true; "${compose[@]}" logs --no-color --tail 100 web caddy >&2 || true; echo "Web deployment of $sha failed; nothing was rolled back automatically." >&2' ERR
           "${compose[@]}" config --quiet
