@@ -196,6 +196,22 @@ const managedRequest = () => ({ state: "PENDING", version: 1, allowedActions: ["
   doctorName: "Dr. Synthetic", doctorSlug: "dr-0000link", serviceName: "Synthetic consultation", locationAddress: "Synthetic street 1",
   timeZone: "Europe/Skopje", preferences: [{ date: "2027-01-04", period: "MORNING" }, { date: "2027-01-05", period: "EVENING" }] });
 let managed = managedRequest();
+// Once linked, the manage link shows one request of the doctors' inbox, so a doctor's proposal reaches the visitor.
+let linkedKey = null;
+const visitorActions = { PENDING: ["CANCEL"], PROPOSED: ["CANCEL", "ACCEPT_PROPOSAL", "DECLINE_PROPOSAL"], CONFIRMED: ["CANCEL"] };
+function visitorView() {
+  const record = linkedKey && inbox.get(linkedKey);
+  if (!record) return managed;
+  return { ...managedRequest(), state: record.state, version: record.version, allowedActions: visitorActions[record.state] ?? [],
+    appointmentTime: record.appointmentTime, proposedTime: record.proposedTime, serviceName: record.serviceName,
+    locationAddress: record.locationAddress, timeZone: record.timeZone, preferences: record.preferences };
+}
+function changeVisitor(changes) {
+  const record = linkedKey && inbox.get(linkedKey);
+  // An inbox record derives the visitor's actions from its state.
+  if (record) { const rest = { ...changes }; delete rest.allowedActions; Object.assign(record, rest, { version: record.version + 1 }); }
+  else managed = { ...managed, ...changes, version: managed.version + 1 };
+}
 // The doctors' inbox: verified requests by idempotency key, each owned by one organization.
 const inbox = new Map();
 const server = createServer((req, res) => {
@@ -204,7 +220,7 @@ const server = createServer((req, res) => {
     identityMode = url.pathname.split("/").at(-1);
     if (identityMode === "reset") {
       sessions.clear(); organizations.clear(); profiles.clear(); services.clear(); locations.clear(); medical.clear();
-      media.clear(); administrators.clear(); requests.clear(); inbox.clear(); requestMode = "up"; emailConfirmed = false; linkCalls = []; managed = managedRequest(); reuseAccount = false; identityMode = "up";
+      media.clear(); administrators.clear(); requests.clear(); inbox.clear(); requestMode = "up"; emailConfirmed = false; linkCalls = []; managed = managedRequest(); linkedKey = null; reuseAccount = false; identityMode = "up";
     }
     if (identityMode === "same-account") { reuseAccount = true; identityMode = "up"; }
     res.writeHead(204).end(); return;
@@ -213,7 +229,7 @@ const server = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([...requests.values()])); return;
   }
   if (url.pathname === "/control/links" && req.method === "GET") {
-    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ emailConfirmed, state: managed.state, calls: linkCalls })); return;
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ emailConfirmed, state: visitorView().state, calls: linkCalls })); return;
   }
   if (url.pathname === "/control/links" && req.method === "POST") {
     readJson(req, res, status => res.writeHead(status).end(), body => {
@@ -240,6 +256,10 @@ const server = createServer((req, res) => {
     const key = [...organizations.keys()].find(item => item.startsWith("synthetic-account-public-"));
     if (key && lastAccount) { organizations.set(lastAccount, organizations.get(key)); organizations.delete(key); }
     res.writeHead(204).end(); return;
+  }
+  if (req.method === "POST" && url.pathname === "/control/inbox/link") {
+    linkedKey = [...inbox.keys()][0] ?? null;
+    res.writeHead(linkedKey ? 204 : 409).end(); return;
   }
   if (req.method === "POST" && url.pathname === "/control/inbox/bump") {
     // Simulates a change from another tab or the visitor after the page was loaded.
@@ -388,7 +408,7 @@ const server = createServer((req, res) => {
     });
     return;
   }
-  const link = /^\/api\/v1\/public\/appointment-requests\/(verification|view|cancellation)$/.exec(url.pathname);
+  const link = /^\/api\/v1\/public\/appointment-requests\/(verification|view|cancellation|proposal-acceptance|proposal-decline)$/.exec(url.pathname);
   if (link && req.method === "POST") {
     res.setHeader("Cache-Control", "no-store");
     const fail = (status, extra = {}) => { res.writeHead(status, { "Content-Type": "application/problem+json" })
@@ -405,13 +425,17 @@ const server = createServer((req, res) => {
         return;
       }
       if (body.token !== manageToken) { fail(404); return; }
-      // As in the API: a repeated cancellation returns the current state, whatever the version.
-      if (link[1] === "cancellation" && managed.state !== "CANCELLED") {
-        if (body.version !== managed.version) { fail(409, { code: "STALE_VERSION" }); return; }
-        if (!managed.allowedActions.includes("CANCEL")) { fail(409, { code: "INVALID_STATE" }); return; }
-        managed = { ...managed, state: "CANCELLED", allowedActions: [], version: managed.version + 1 };
+      // As in the API: repeating a completed action returns the current state, whatever the version.
+      const current = visitorView();
+      const action = { cancellation: ["CANCEL", "CANCELLED"], "proposal-acceptance": ["ACCEPT_PROPOSAL", "CONFIRMED"],
+        "proposal-decline": ["DECLINE_PROPOSAL", "DECLINED_BY_VISITOR"] }[link[1]];
+      if (action && current.state !== action[1]) {
+        if (body.version !== current.version) { fail(409, { code: "STALE_VERSION" }); return; }
+        if (!current.allowedActions.includes(action[0])) { fail(409, { code: "INVALID_STATE" }); return; }
+        changeVisitor(link[1] === "proposal-acceptance" ? { state: "CONFIRMED", appointmentTime: current.proposedTime, proposedTime: null, allowedActions: ["CANCEL"] }
+          : { state: action[1], proposedTime: null, allowedActions: [] });
       }
-      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(managed));
+      res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(visitorView()));
     });
     return;
   }

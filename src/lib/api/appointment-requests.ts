@@ -117,3 +117,24 @@ export async function cancelAppointmentRequest(token: string, version: number, a
     return error instanceof ResponseError && error.response.status === 409 ? "changed" : linkFailure(error);
   }
 }
+
+export type ProposalAnswer = "accept" | "decline";
+export type ProposalResult = "accepted" | "declined" | "changed" | LinkFailure;
+
+// Repeating an answer is harmless: the API returns the answered request again.
+export async function answerProposal(token: string, version: number, answer: ProposalAnswer, address: string | undefined): Promise<ProposalResult> {
+  if (!isLinkToken(token)) return "invalid";
+  const api = new PublicApi(visitorConfiguration(address));
+  const visitorActionRequest = { token, version };
+  try {
+    if (answer === "accept") {
+      const request = await api.acceptAppointmentProposal({ visitorActionRequest });
+      return request?.state === "CONFIRMED" ? "accepted" : "unavailable";
+    }
+    const request = await api.declineAppointmentProposal({ visitorActionRequest });
+    return request?.state === "DECLINED_BY_VISITOR" ? "declined" : "unavailable";
+  } catch (error) {
+    // Stale version, no longer proposed, time passed or doctor unavailable: the page shows the request as it is now.
+    return error instanceof ResponseError && error.response.status === 409 ? "changed" : linkFailure(error);
+  }
+}

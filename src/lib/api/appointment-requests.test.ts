@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { cancelAppointmentRequest, submitAppointmentRequest, viewAppointmentRequest, verifyAppointmentRequest, visitorAddress } from "./appointment-requests";
+import { answerProposal, cancelAppointmentRequest, submitAppointmentRequest, viewAppointmentRequest, verifyAppointmentRequest, visitorAddress } from "./appointment-requests";
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal("fetch", fetchMock); });
@@ -145,5 +145,39 @@ test("views and cancellations that time out are unavailable, and malformed token
   fetchMock.mockClear();
   expect(await viewAppointmentRequest("short", undefined)).toEqual({ state: "invalid" });
   expect(await cancelAppointmentRequest("short", 3, undefined)).toBe("invalid");
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+const answers = [["accept", "proposal-acceptance", "CONFIRMED", "accepted"], ["decline", "proposal-decline", "DECLINED_BY_VISITOR", "declined"]] as const;
+test.each(answers)("answering %s posts the token and version only in the body, without a cookie", async (kind, path, state, result) => {
+  fetchMock.mockResolvedValueOnce(Response.json({ ...answer, state, appointmentTime: state === "CONFIRMED" ? "2027-01-06T09:00" : null }));
+  expect(await answerProposal(token, 3, kind, "203.0.113.7")).toBe(result);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe(`http://localhost:8080/api/v1/public/appointment-requests/${path}`);
+  expect(init).toMatchObject({ method: "POST", cache: "no-store", credentials: "omit", redirect: "error" });
+  expect(Object.fromEntries(new Headers(init?.headers))).toEqual({ "content-type": "application/json", "x-visitor-ip": "203.0.113.7" });
+  expect(JSON.parse(init?.body as string)).toEqual({ token, version: 3 });
+});
+test.each(answers)("answering %s counts only when the API returns the answered state", async kind => {
+  for (const body of [{ ...answer, state: "PROPOSED", proposedTime: "2027-01-06T09:00" }, { ...answer, state: "CANCELLED" }, null]) {
+    fetchMock.mockResolvedValueOnce(Response.json(body));
+    expect(await answerProposal(token, 3, kind, undefined)).toBe("unavailable");
+  }
+});
+test.each(["STALE_VERSION", "INVALID_STATE", "APPOINTMENT_PASSED", "DOCTOR_UNAVAILABLE", undefined])("a refused answer (%s) means the request changed", async code => {
+  fetchMock.mockImplementation(async () => Response.json({ detail: "synthetic-private-error", code }, { status: 409 }));
+  for (const [kind] of answers) expect(await answerProposal(token, 3, kind, undefined)).toBe("changed");
+});
+test.each([[404, "invalid"], [429, "limited"], [400, "unavailable"], [403, "unavailable"], [503, "unavailable"]] as const)(
+  "an answer refused with %i is %s", async (status, result) => {
+    fetchMock.mockImplementation(async () => Response.json({ detail: "synthetic-private-error" }, { status }));
+    for (const [kind] of answers) expect(await answerProposal(token, 3, kind, undefined)).toBe(result);
+  });
+test("answers that time out are unavailable, and malformed tokens are never sent", async () => {
+  fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+  for (const [kind] of answers) expect(await answerProposal(token, 3, kind, undefined)).toBe("unavailable");
+  fetchMock.mockClear();
+  for (const [kind] of answers) expect(await answerProposal("short", 3, kind, undefined)).toBe("invalid");
   expect(fetchMock).not.toHaveBeenCalled();
 });

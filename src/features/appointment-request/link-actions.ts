@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { integer } from "@/features/provider-records/form";
-import { cancelAppointmentRequest, verifyAppointmentRequest, visitorAddress } from "@/lib/api/appointment-requests";
+import { answerProposal, cancelAppointmentRequest, verifyAppointmentRequest, visitorAddress, type ProposalAnswer }
+  from "@/lib/api/appointment-requests";
 import { getServerEnvironment } from "@/lib/config/server";
 import { defaultLocale, isLocale } from "@/lib/i18n";
 import { managePath, verifyPath } from "./links";
@@ -26,4 +27,22 @@ export async function cancelRequest(locale: string, token: string, form: FormDat
   const result = version === undefined ? "changed" : await cancelAppointmentRequest(token, version, visitorAddress(incoming));
   // The page itself recognizes an invalid link.
   redirect(result === "invalid" ? path : `${path}?notice=${result}`);
+}
+
+// Accepting and declining a proposed time. A refused answer gets its own notice, because the cancel one says "not cancelled".
+async function answer(kind: ProposalAnswer, locale: string, token: string, form: FormData): Promise<void> {
+  const incoming = await headers();
+  const path = managePath(isLocale(locale) ? locale : defaultLocale, token);
+  if (incoming.get("origin") !== getServerEnvironment().publicOrigin) redirect(`${path}?notice=unavailable`);
+  const version = integer(form.get("version"));
+  const result = version === undefined ? "changed" : await answerProposal(token, version, kind, visitorAddress(incoming));
+  redirect(result === "invalid" ? path : `${path}?notice=${result === "changed" ? "proposalChanged" : result}`);
+}
+
+export async function acceptProposal(locale: string, token: string, form: FormData): Promise<void> {
+  await answer("accept", locale, token, form);
+}
+
+export async function declineProposal(locale: string, token: string, form: FormData): Promise<void> {
+  await answer("decline", locale, token, form);
 }
