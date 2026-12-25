@@ -36,7 +36,7 @@ function visitorConfiguration(address: string | undefined) {
 }
 
 // The generated problem type drops `errors`, so it is read from the response and shape-checked here.
-async function problems(response: Response): Promise<SubmissionProblem[]> {
+export async function problems(response: Response): Promise<SubmissionProblem[]> {
   try {
     const body: unknown = await response.json();
     const errors = body && typeof body === "object" && "errors" in body ? body.errors : undefined;
@@ -85,8 +85,8 @@ export async function verifyAppointmentRequest(token: string, address: string | 
   } catch (error) { return linkFailure(error); }
 }
 
-const localTime = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
-const optionalTime = (value: unknown) => value === undefined || value === null || localTime(value);
+export const localTime = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
+export const optionalTime = (value: unknown) => value === undefined || value === null || localTime(value);
 
 // A state this version does not know is kept; the page then says that it cannot be shown.
 function valid(request: VisitorRequestResponse | undefined): request is VisitorRequestResponse {

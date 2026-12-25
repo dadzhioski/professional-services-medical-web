@@ -11,13 +11,13 @@ export function approvalKey(state: string) {
   return Object.hasOwn(approvalKeys, state) ? approvalKeys[state as keyof typeof approvalKeys] : "workspace.approval.unknown";
 }
 
-export type ProviderPage = "onboarding" | "profile" | "services" | "locations" | "publication";
+export type ProviderPage = "onboarding" | "requests" | "profile" | "services" | "locations" | "publication";
 
 export const checklistPath = (locale: Locale) => `/${locale}/provider/onboarding`;
 
 export function ProviderNavigation({ locale, current }: { locale: Locale; current: ProviderPage }) {
   const t = translator(locale);
-  const links = [["onboarding", checklistPath(locale)],
+  const links = [["onboarding", checklistPath(locale)], ["requests", `/${locale}/provider/requests`],
     ["profile", `/${locale}/provider/profile`], ["services", `/${locale}/provider/services`],
     ["locations", `/${locale}/provider/locations`],
     ["publication", `/${locale}/provider/publication`]] as const;
