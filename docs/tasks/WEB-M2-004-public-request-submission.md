@@ -1,6 +1,6 @@
 # WEB-M2-004: Let a visitor submit an appointment request from a public profile
 
-- **Status:** IMPLEMENTED LOCALLY (2026-12-18), hidden on every HTTPS host until the owner supplies the legal copy. Human review, live API and non-production checks are open
+- **Status:** IMPLEMENTED LOCALLY (2026-12-18), hidden on production until the owner supplies the legal copy; open on non-production with marked synthetic copy (WEB-M2-012). Human review, live API and non-production checks are open
 - **Target repository:** `professional-services-medical-web`
 - **Depends on:** WEB-M2-001 (decisions 2, 3, 4, 7, 8, 9); WEB-M2-002; WEB-M2-003 submission capability. Before real use: the owner's legal copy and WEB-M2-010. Before production: WEB-M2-011
 - **Related ADRs:** WEB-ADR-0001, [WEB-ADR-0006](../adr/WEB-ADR-0006-milestone-1-experience-and-security-boundaries.md); [WEB-ADR-0007](../adr/WEB-ADR-0007-appointment-request-privacy-and-signed-links.md) (Accepted)
@@ -14,7 +14,7 @@ An anonymous visitor opens a published doctor's profile, submits a minimal reque
 
 ## Amendments (2026-12-18)
 
-- **Legal copy (owner, 2026-12-18):** build now, keep it off. The consent statement, notice, version ID and retention period are still missing. `src/features/appointment-request/notice.ts` holds them as one versioned unit for each language, outside the translation dictionaries. Until `ownerNotice` is set there, marked synthetic copy is used where `PUBLIC_ORIGIN` is plain HTTP (loopback only). On HTTPS the profile link is hidden, and the form and `/[locale]/privacy` return not-found.
+- **Legal copy (owner, 2026-12-18):** build now, keep it off. The consent statement, notice, version ID and retention period are still missing. `src/features/appointment-request/notice.ts` holds them as one versioned unit for each language, outside the translation dictionaries. Until `ownerNotice` is set there, marked synthetic copy is used where `PUBLIC_ORIGIN` is plain HTTP (loopback only), or where `REQUEST_NOTICE=synthetic`, which the deploy workflow sets for non-production only (WEB-M2-012). Elsewhere on HTTPS the profile link is hidden, and the form and `/[locale]/privacy` return not-found.
 - **Privacy page:** `/[locale]/privacy` belongs to this task.
 - **Consent version:** `<id>-<locale>`, checked again on submission. If the notice changed since the form was shown, the visitor is asked to consent again.
 - **Language:** `sq` pages send `mk` as the request locale.

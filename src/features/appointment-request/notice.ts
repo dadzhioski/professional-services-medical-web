@@ -16,11 +16,13 @@ const synthetic = (locale: Locale): NoticeText => ({
   retentionText: `SYNTHETIC TEST COPY (${locale}): no retention period has been decided.`,
 });
 
-// Without a notice nobody can consent, so callers hide the link and the form. The synthetic copy exists only where the
-// origin is plain HTTP, which the configuration allows on loopback alone.
+// Without a notice nobody can consent, so callers hide the link and the form. The owner's notice always wins. The
+// synthetic copy exists only where the origin is plain HTTP, which the configuration allows on loopback alone, or where
+// the deployment sets REQUEST_NOTICE=synthetic, which the deploy workflow does for non-production only (WEB-M2-012).
 export function requestNotice(locale: Locale, owner: OwnerNotice | undefined = ownerNotice): RequestNotice | undefined {
   // The API records `mk` for Albanian pages, so the version itself names the language shown.
   if (owner) return { ...owner.texts[locale], version: `${owner.id}-${locale}` };
-  if (getServerEnvironment().publicOrigin.startsWith("http:")) return { ...synthetic(locale), version: `synthetic-${locale}` };
+  const { publicOrigin, syntheticRequestNotice } = getServerEnvironment();
+  if (publicOrigin.startsWith("http:") || syntheticRequestNotice) return { ...synthetic(locale), version: `synthetic-${locale}` };
   return undefined;
 }

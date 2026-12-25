@@ -17,6 +17,16 @@ describe("environment boundaries", () => {
     "https://example.test/\\evil", "https://example.test//", "ftp://example.test"])("rejects invalid public origin %#", value => {
     expect(() => parseServerEnvironment({ NODE_ENV: "production", API_INTERNAL_URL: origin, PUBLIC_ORIGIN: value })).toThrow("Invalid environment: PUBLIC_ORIGIN");
   });
+  test.each([[undefined, false], ["", false], ["synthetic", true]] as const)("REQUEST_NOTICE %s allows synthetic copy: %s", (value, allowed) => {
+    expect(parseServerEnvironment({ NODE_ENV: "production", API_INTERNAL_URL: origin, PUBLIC_ORIGIN: "https://medical.example.test", REQUEST_NOTICE: value })
+      .syntheticRequestNotice).toBe(allowed);
+  });
+  test.each(["Synthetic", "synthetic ", "true", "1", "owner", "synthetic-secret"])("rejects REQUEST_NOTICE without echoing it (%#)", value => {
+    let message = "";
+    try { parseServerEnvironment({ NODE_ENV: "production", API_INTERNAL_URL: origin, PUBLIC_ORIGIN: "https://medical.example.test", REQUEST_NOTICE: value }); }
+    catch (error) { message = (error as Error).message; }
+    expect(message).toBe("Invalid environment: REQUEST_NOTICE must be empty or synthetic.");
+  });
   test("public origin is read at runtime, not from spoofed host/environment alternatives", () => {
     vi.stubEnv("PUBLIC_ORIGIN", "https://medical.example.test");
     vi.stubEnv("HOST", "evil.test");
@@ -26,7 +36,7 @@ describe("environment boundaries", () => {
   });
   test.each(["development", "test", "production"] as const)("accepts %s", (nodeEnv) => {
     expect(parseServerEnvironment({ NODE_ENV: nodeEnv, PUBLIC_ORIGIN: "http://localhost:3000", API_INTERNAL_URL: origin }))
-      .toEqual({ nodeEnv, apiInternalUrl: origin, publicOrigin: "http://localhost:3000" });
+      .toEqual({ nodeEnv, apiInternalUrl: origin, publicOrigin: "http://localhost:3000", syntheticRequestNotice: false });
   });
   test.each([undefined, "", "staging", "synthetic-secret"])("rejects invalid NODE_ENV", (value) => {
     expect(() => parseServerEnvironment({ NODE_ENV: value, PUBLIC_ORIGIN: "http://localhost:3000", API_INTERNAL_URL: origin })).toThrow(
@@ -56,7 +66,7 @@ describe("environment boundaries", () => {
   });
   test("server accessor validates current environment", () => {
     vi.stubEnv("API_INTERNAL_URL", origin);
-    expect(getServerEnvironment()).toEqual({ nodeEnv: "test", apiInternalUrl: origin, publicOrigin: "http://localhost:3000" });
+    expect(getServerEnvironment()).toEqual({ nodeEnv: "test", apiInternalUrl: origin, publicOrigin: "http://localhost:3000", syntheticRequestNotice: false });
     vi.stubEnv("API_INTERNAL_URL", "");
     expect(() => getServerEnvironment()).toThrow("Invalid environment: API_INTERNAL_URL");
   });
