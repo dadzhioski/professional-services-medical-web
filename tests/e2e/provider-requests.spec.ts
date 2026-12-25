@@ -49,7 +49,11 @@ async function doctor(page: Page, request: APIRequestContext, locale: Locale = "
 const requestUrl = async (request: APIRequestContext, locale: Locale = "en") => `${origin}/${locale}/provider/requests/${(await stored(request))[0].requestId}`;
 async function expectAccessible(page: Page) {
   await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
-  expect(await page.evaluate(async () => (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run()).violations)).toEqual([]);
+  // After a decision Next.js swaps the <title> element, so for a few milliseconds the page has none. Retrying lets that
+  // pass; a lasting violation still fails.
+  await expect(async () => expect(await page.evaluate(async () =>
+    (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run()).violations)).toEqual([]))
+    .toPass({ timeout: 5_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 // Contact data stays on the detail page: never in an address, a title, or a link target.
