@@ -4,11 +4,11 @@ const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
 vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Error(`redirect ${path}`); } }));
 vi.mock("@/lib/api/appointment-requests", async original => ({ ...await original<object>(), verifyAppointmentRequest: vi.fn(),
-  cancelAppointmentRequest: vi.fn() }));
-import { cancelAppointmentRequest, verifyAppointmentRequest } from "@/lib/api/appointment-requests";
-import { cancelRequest, confirmEmail } from "./link-actions";
+  cancelAppointmentRequest: vi.fn(), answerProposal: vi.fn() }));
+import { answerProposal, cancelAppointmentRequest, verifyAppointmentRequest } from "@/lib/api/appointment-requests";
+import { acceptProposal, cancelRequest, confirmEmail, declineProposal } from "./link-actions";
 
-const verify = vi.mocked(verifyAppointmentRequest), cancel = vi.mocked(cancelAppointmentRequest);
+const verify = vi.mocked(verifyAppointmentRequest), cancel = vi.mocked(cancelAppointmentRequest), answer = vi.mocked(answerProposal);
 const versionForm = (version?: string) => { const form = new FormData(); if (version !== undefined) form.set("version", version); return form; };
 const token = "synthetic-token_0123456789-ABCDEFGHIJKLMNOP";
 const logs = ["log", "info", "warn", "error", "debug"] as const;
@@ -48,3 +48,23 @@ test.each([undefined, "", "-1", "abc"])("version %s cancels nothing", async vers
   await expect(cancelRequest("en", token, versionForm(version))).rejects.toThrow("?notice=changed");
   expect(cancel).not.toHaveBeenCalled();
 });
+
+const answering = [["accept", acceptProposal], ["decline", declineProposal]] as const;
+test.each(answering.flatMap(([kind, action]) => ([["accepted", "?notice=accepted"], ["declined", "?notice=declined"], ["invalid", ""],
+  ["changed", "?notice=proposalChanged"], ["limited", "?notice=limited"], ["unavailable", "?notice=unavailable"]] as const)
+  .map(([result, query]) => [kind, result, query, action] as const)))("answering %s with the outcome %s leads back to the request", async (kind, result, query, action) => {
+  answer.mockResolvedValue(result);
+  await expect(action("sq", token, versionForm("4"))).rejects.toThrow(new Error(`redirect /sq/requests/${token}${query}`));
+  expect(answer).toHaveBeenCalledExactlyOnceWith(token, 4, kind, "203.0.113.7");
+});
+test.each(answering.flatMap(([kind, action]) => [undefined, "null", "https://evil.test", "http://localhost:3000.evil.test"].map(origin => [kind, origin, action] as const)))(
+  "%s from origin %s answers nothing", async (_kind, origin, action) => {
+    if (origin) incoming.headers.set("origin", origin); else incoming.headers.delete("origin");
+    await expect(action("en", token, versionForm("4"))).rejects.toThrow(`redirect /en/requests/${token}?notice=unavailable`);
+    expect(answer).not.toHaveBeenCalled();
+  });
+test.each(answering.flatMap(([kind, action]) => [undefined, "", "-1", "abc"].map(version => [kind, version, action] as const)))(
+  "%s with version %s answers nothing", async (_kind, version, action) => {
+    await expect(action("//evil.test", token, versionForm(version))).rejects.toThrow(`redirect /mk/requests/${token}?notice=proposalChanged`);
+    expect(answer).not.toHaveBeenCalled();
+  });

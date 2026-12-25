@@ -1,10 +1,10 @@
 # WEB-M2-007: Let a visitor accept or decline a proposed time through a signed link
 
-- **Status:** BLOCKED (drafted 2026-11-13) on WEB-M2-005, WEB-M2-006 and the proposal capability in WEB-M2-003; not needed if WEB-M2-001 decision 10 defers proposals
+- **Status:** IMPLEMENTED LOCALLY (2026-12-25) on client 0.11.0, on top of WEB-M2-005 and WEB-M2-006. Accepting is one step and declining has a confirmation step (owner, 2026-12-24). Native review of the mk, bg and sq texts, live API and non-production checks are open
 - **Target repository:** `professional-services-medical-web`
 - **Depends on:** WEB-M2-001 (decisions 5, 10); WEB-M2-005 (signed-link pages and boundary); WEB-M2-006 (propose action); WEB-M2-003 proposal capability
 - **Related ADRs:** WEB-ADR-0001; WEB-ADR-0007
-- **Cross-repository dependency:** API Milestone 2 proposal task(s), to be linked when created
+- **Cross-repository dependency:** [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) (proposal answers, in client 0.11.0)
 - **Risk:** Medium
 
 ## Goal
