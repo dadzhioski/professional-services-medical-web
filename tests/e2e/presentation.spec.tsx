@@ -84,7 +84,7 @@ for (const locale of localeCodes) {
 }
 
 test("default redirects, unavailable features, unsupported locales and no shipped fixtures", async ({ request }) => {
-  for (const path of ["/", "/provider", "/provider/onboarding", "/provider/profile", "/provider/services", "/provider/locations", "/provider/credentials", "/provider/publication", "/admin", "/admin/doctors", "/admin/credentials", "/doctors/stable-slug"]) {
+  for (const path of ["/", "/provider", "/provider/onboarding", "/provider/profile", "/provider/services", "/provider/locations", "/provider/credentials", "/provider/publication", "/provider/requests", "/admin", "/admin/doctors", "/admin/credentials", "/doctors/stable-slug"]) {
     const response = await request.get(path + "?token=private", { maxRedirects: 0 });
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe("/mk" + (path === "/" ? "/doctors" : path));

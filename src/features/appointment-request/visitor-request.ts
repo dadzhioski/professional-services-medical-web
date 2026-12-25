@@ -19,12 +19,17 @@ const day = (date: Date, locale: Locale) => new Intl.DateTimeFormat(locale, { da
 const periods = { MORNING: "request.period.morning", AFTERNOON: "request.period.afternoon", EVENING: "request.period.evening" } as const satisfies
   Record<PreferredTime["period"], string>;
 
-export function requestDetails(request: VisitorRequestResponse, locale: Locale): RequestDetails {
+// In the visitor's order; also used by the doctor's inbox.
+export function preferredTimes(preferences: readonly PreferredTime[], locale: Locale): string[] {
   const t = translator(locale);
+  return preferences.map(({ date, period }) =>
+    Object.hasOwn(periods, period) ? `${day(date, locale)} – ${t(periods[period])}` : day(date, locale));
+}
+
+export function requestDetails(request: VisitorRequestResponse, locale: Locale): RequestDetails {
   const time = request.state === "PROPOSED" ? request.proposedTime : request.appointmentTime;
   return { doctor: request.doctorName, service: request.serviceName, location: request.locationAddress,
     time: time ? clockTime(time, request.timeZone, locale) : undefined,
     // Once there is an answer, the wishes no longer matter.
-    preferred: request.state !== "PENDING" ? undefined : request.preferences.map(({ date, period }) =>
-      Object.hasOwn(periods, period) ? `${day(date, locale)} – ${t(periods[period])}` : day(date, locale)) };
+    preferred: request.state !== "PENDING" ? undefined : preferredTimes(request.preferences, locale) };
 }

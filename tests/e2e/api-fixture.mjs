@@ -196,13 +196,15 @@ const managedRequest = () => ({ state: "PENDING", version: 1, allowedActions: ["
   doctorName: "Dr. Synthetic", doctorSlug: "dr-0000link", serviceName: "Synthetic consultation", locationAddress: "Synthetic street 1",
   timeZone: "Europe/Skopje", preferences: [{ date: "2027-01-04", period: "MORNING" }, { date: "2027-01-05", period: "EVENING" }] });
 let managed = managedRequest();
+// The doctors' inbox: verified requests by idempotency key, each owned by one organization.
+const inbox = new Map();
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://fixture.test");
   if (req.method === "POST" && url.pathname.startsWith("/control/identity/")) {
     identityMode = url.pathname.split("/").at(-1);
     if (identityMode === "reset") {
       sessions.clear(); organizations.clear(); profiles.clear(); services.clear(); locations.clear(); medical.clear();
-      media.clear(); administrators.clear(); requests.clear(); requestMode = "up"; emailConfirmed = false; linkCalls = []; managed = managedRequest(); reuseAccount = false; identityMode = "up";
+      media.clear(); administrators.clear(); requests.clear(); inbox.clear(); requestMode = "up"; emailConfirmed = false; linkCalls = []; managed = managedRequest(); reuseAccount = false; identityMode = "up";
     }
     if (identityMode === "same-account") { reuseAccount = true; identityMode = "up"; }
     res.writeHead(204).end(); return;
@@ -219,6 +221,33 @@ const server = createServer((req, res) => {
       res.writeHead(204).end();
     });
     return;
+  }
+  if (req.method === "POST" && url.pathname === "/control/inbox/verify") {
+    // The visitor confirms the email address of every submitted request; each reaches its doctor's inbox.
+    for (const [key, { slug, body }] of requests) {
+      if (inbox.has(key)) continue;
+      const profile = [...profiles.values()].find(item => item.slug === slug);
+      inbox.set(key, { requestId: randomUUID(), organizationId: profile.organizationId, state: "PENDING", version: 0,
+        visitorName: body.name, visitorEmail: body.email, visitorPhone: body.phone ?? null, locale: body.locale,
+        serviceName: services.get(body.serviceId).name, locationAddress: locations.get(body.locationId).displayAddress,
+        timeZone: "Europe/Skopje", preferences: body.preferences, appointmentTime: null, proposedTime: null,
+        remainingProposals: 2, declineCode: null, createdAt: new Date().toISOString() });
+    }
+    res.writeHead(204).end(); return;
+  }
+  if (req.method === "POST" && url.pathname === "/control/inbox/assign") {
+    // Hands the seeded public doctor to the account that signed in last, so that account receives its requests.
+    const key = [...organizations.keys()].find(item => item.startsWith("synthetic-account-public-"));
+    if (key && lastAccount) { organizations.set(lastAccount, organizations.get(key)); organizations.delete(key); }
+    res.writeHead(204).end(); return;
+  }
+  if (req.method === "POST" && url.pathname === "/control/inbox/bump") {
+    // Simulates a change from another tab or the visitor after the page was loaded.
+    for (const record of inbox.values()) record.version += 1;
+    res.writeHead(204).end(); return;
+  }
+  if (req.method === "GET" && url.pathname === "/control/inbox") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([...inbox.values()])); return;
   }
   if (req.method === "POST" && url.pathname.startsWith("/control/requests/")) {
     requestMode = url.pathname.split("/").at(-1);
@@ -443,7 +472,7 @@ const server = createServer((req, res) => {
   if (url.pathname.startsWith("/api/auth/") || ["/api/v1/account", "/api/v1/me", "/api/v1/onboarding", "/api/v1/profile",
     "/api/v1/profile/photo", "/api/v1/profile/publication", "/api/v1/profile/qualifications", "/api/v1/profile/evidence",
     "/api/v1/approval/resubmission"].includes(url.pathname) || catalogPaths.test(url.pathname) ||
-    /^\/api\/v1\/(media|admin)(\/|$)/.test(url.pathname)) {
+    /^\/api\/v1\/(media|admin|appointment-requests)(\/|$)/.test(url.pathname)) {
     res.setHeader("Cache-Control", "no-store");
     const session = /(?:^|; )platform-session-local=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
     const state = sessions.get(session);
@@ -524,6 +553,63 @@ const server = createServer((req, res) => {
         res.writeHead(200, { "Content-Type": item.contentType, "X-Content-Type-Options": "nosniff" }).end(item.bytes); return;
       }
       fail(404); return;
+    }
+    if (url.pathname.startsWith("/api/v1/appointment-requests")) {
+      // The organization comes from the session, so another doctor's request looks like an unknown one.
+      if (identityMode === "inbox-down") { fail(503); return; }
+      const organization = organizations.get(state.account);
+      const problem = (status, extra) => { res.writeHead(status, { "Content-Type": "application/problem+json" })
+        .end(JSON.stringify({ detail: "synthetic-private-error", ...extra })); };
+      // Like the API, a session without a workspace gets a conflict without a code.
+      if (!organization) { problem(409, {}); return; }
+      const owned = [...inbox.values()].filter(record => record.organizationId === organization.organizationId);
+      const omit = (record, names) => Object.fromEntries(Object.entries(record).filter(([name]) => !names.includes(name)));
+      const view = record => omit(record, ["organizationId"]);
+      const summary = record => omit(record, ["organizationId", "visitorEmail", "visitorPhone", "locale", "remainingProposals", "declineCode"]);
+      if (url.pathname === "/api/v1/appointment-requests" && req.method === "GET") {
+        const filter = url.searchParams.get("state");
+        const page = Number(url.searchParams.get("page") ?? 0), size = Number(url.searchParams.get("size") ?? 20);
+        const states = ["PENDING", "PROPOSED", "CONFIRMED", "DECLINED", "DECLINED_BY_VISITOR", "CANCELLED", "EXPIRED"];
+        if ((filter !== null && !states.includes(filter)) || !Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 100) { fail(400); return; }
+        const matches = owned.filter(record => filter === null || record.state === filter).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        json({ content: matches.slice(page * size, page * size + size).map(summary), page, size,
+          totalElements: matches.length, totalPages: Math.ceil(matches.length / size) });
+        return;
+      }
+      const match = /^\/api\/v1\/appointment-requests\/([^/]+)(?:\/(confirmation|decline|proposal|cancellation))?$/.exec(url.pathname);
+      const record = match && owned.find(item => item.requestId === match[1]);
+      if (!record) { fail(404); return; }
+      if (!match[2]) { if (req.method === "GET") json(view(record)); else fail(405); return; }
+      if (req.method !== "POST") { fail(405); return; }
+      // A suspended doctor can read but not decide.
+      if (suspended(organization)) { fail(403); return; }
+      readJson(req, res, fail, input => {
+        if (!Number.isInteger(input.version)) { fail(400); return; }
+        if (input.version !== record.version) { problem(409, { code: "STALE_VERSION" }); return; }
+        const action = match[2];
+        const allowed = { confirmation: ["PENDING"], decline: ["PENDING"], proposal: ["PENDING", "PROPOSED"], cancellation: ["PROPOSED", "CONFIRMED"] }[action];
+        if (!allowed.includes(record.state)) { problem(409, { code: "INVALID_STATE" }); return; }
+        const time = action === "confirmation" ? input.appointmentTime : action === "proposal" ? input.proposedTime : undefined;
+        if (action === "confirmation" || action === "proposal") {
+          if (typeof time !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:00)?$/.test(time)) { fail(400); return; }
+          const field = action === "confirmation" ? "appointmentTime" : "proposedTime";
+          const invalid = code => problem(422, { errors: [{ field, code }] });
+          if (time.slice(0, 16) <= new Date().toISOString().slice(0, 16)) { invalid("NOT_IN_FUTURE"); return; }
+          if (time.slice(0, 10) > new Date(Date.now() + 180 * 86_400_000).toISOString().slice(0, 10)) { invalid("TOO_FAR_AHEAD"); return; }
+          if (action === "confirmation" && input.outsidePreferences !== true && !record.preferences.some(item => item.date === time.slice(0, 10))) {
+            invalid("OUTSIDE_PREFERENCES"); return;
+          }
+        }
+        if (action === "proposal" && record.remainingProposals < 1) { problem(409, { code: "PROPOSAL_LIMIT_REACHED" }); return; }
+        if (action === "decline" && !["NO_AVAILABILITY", "SERVICE_NOT_AVAILABLE", "NOT_ACCEPTING_NEW_PATIENTS", "OTHER"].includes(input.code)) { fail(400); return; }
+        if (action === "confirmation") Object.assign(record, { state: "CONFIRMED", appointmentTime: time.slice(0, 16), proposedTime: null });
+        if (action === "proposal") Object.assign(record, { state: "PROPOSED", proposedTime: time.slice(0, 16), remainingProposals: record.remainingProposals - 1 });
+        if (action === "decline") Object.assign(record, { state: "DECLINED", declineCode: input.code });
+        if (action === "cancellation") record.state = "CANCELLED";
+        record.version += 1;
+        json(view(record));
+      });
+      return;
     }
     if (url.pathname === "/api/v1/me" && req.method === "GET") {
       if (identityMode === "context-down") { fail(503); return; }

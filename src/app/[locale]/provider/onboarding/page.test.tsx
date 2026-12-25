@@ -10,9 +10,11 @@ vi.mock("@/features/provider-publication/actions", () => ({ resubmitApplication:
 vi.mock("@/lib/api/identity", () => ({ currentAccount: vi.fn(), googleLoginHref: async (locale: string) => `/api/auth/login?returnTo=%2F${locale}%2Fprovider` }));
 vi.mock("@/lib/api/organization", () => ({ currentContext: vi.fn() }));
 vi.mock("@/lib/api/profile", () => ({ readProfile: vi.fn(), readPublication: vi.fn() }));
+vi.mock("@/lib/api/provider-requests", () => ({ countWaiting: vi.fn() }));
 import { currentAccount, type IdentityState } from "@/lib/api/identity";
 import { currentContext } from "@/lib/api/organization";
 import { readProfile, readPublication, type PublicationResult } from "@/lib/api/profile";
+import { countWaiting } from "@/lib/api/provider-requests";
 import { localeCodes, translator } from "@/lib/i18n";
 import Page, { dynamic, generateMetadata } from "./page";
 
@@ -31,6 +33,7 @@ function signedIn(reads: { context?: Awaited<ReturnType<typeof currentContext>>;
   vi.mocked(currentContext).mockResolvedValue(reads.context ?? context());
   vi.mocked(readPublication).mockResolvedValue(reads.publication ?? publication(allParts));
   vi.mocked(readProfile).mockResolvedValue(reads.profile ?? { state: "ready", profile: { slug: "synthetic-slug", version: 3 } });
+  vi.mocked(countWaiting).mockResolvedValue({ state: "ready", count: 2 });
 }
 const render = async (locale = "en", query: { notice?: string; approval?: string } = {}) =>
   renderToStaticMarkup(await Page({ params: Promise.resolve({ locale }), searchParams: Promise.resolve(query) }));
@@ -267,4 +270,26 @@ test("renders the workspace header before main and navigation marks the checklis
   expect(html.startsWith('<header data-current="workspace"></header><main id="main-content"')).toBe(true);
   expect(show(html).querySelector(`nav[aria-label="${t("provider.navigation")}"] a[aria-current="page"]`)?.textContent).toBe(t("provider.onboarding"));
   expect(html).not.toContain('href="/en/provider"');
+});
+
+test("the workspace shows how many requests wait for an answer and links to them", async () => {
+  signedIn();
+  const html = await render();
+  const section = show(html).querySelector("section[aria-labelledby=waiting-requests]")!;
+  expect(section.textContent).toContain(`${t("inbox.waiting")}: 2`);
+  expect(section.querySelector("a")?.getAttribute("href")).toBe("/en/provider/requests?state=pending");
+  expect(countWaiting).toHaveBeenCalledWith("synthetic");
+  await axeClean(html);
+});
+test("a failed waiting count never blocks the checklist", async () => {
+  signedIn();
+  vi.mocked(countWaiting).mockResolvedValue({ state: "unavailable" });
+  const html = await render();
+  expect(html).toContain(t("inbox.waitingUnavailable"));
+  expect(html).not.toContain(t("account.unavailable"));
+  expect(html).toContain(t("onboarding.step.workspace"));
+});
+test("without a workspace there is no request count", async () => {
+  signedIn({ context: { state: "notOnboarded" } });
+  expect(await render()).not.toContain(t("inbox.waiting"));
 });

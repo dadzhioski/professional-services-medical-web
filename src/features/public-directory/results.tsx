@@ -1,4 +1,5 @@
 import type { PublicDoctorPage, PublicDoctorSummary } from "@dadzhioski/professional-services-api-client";
+import { Pagination } from "@/components/ui/pagination";
 import { cardClass, linkClass } from "@/components/ui/presentation";
 import { OwnerImage } from "@/features/media/owner-image";
 import { publicMediaContentPath } from "@/lib/api/media";
@@ -48,15 +49,9 @@ function DoctorCard({ locale, doctor }: { locale: Locale; doctor: PublicDoctorSu
 export function DirectoryPagination({ locale, filters, page, totalPages }: { locale: Locale; filters: Filters; page: number;
   totalPages: number }) {
   const t = translator(locale);
-  const href = (target: number) => directoryHref(locale, { ...filters, page: target });
-  return <nav aria-label={t("directory.pagination")}>
-    <ul className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      {page > 1 && <li><a className={publicLinkClass} rel="prev" href={href(page - 1)}>{t("directory.previous")}</a></li>}
-      <li><a className={publicLinkClass} aria-current="page" href={href(page)}>
-        {`${t("directory.page")} ${page} ${t("directory.of")} ${totalPages}`}</a></li>
-      {page < totalPages && <li><a className={publicLinkClass} rel="next" href={href(page + 1)}>{t("directory.next")}</a></li>}
-    </ul>
-  </nav>;
+  return <Pagination label={t("directory.pagination")} page={page} totalPages={totalPages}
+    href={target => directoryHref(locale, { ...filters, page: target })}
+    labels={{ previous: t("directory.previous"), next: t("directory.next"), page: t("directory.page"), of: t("directory.of") }} />;
 }
 
 // Decorative magnifier for the empty state; the text beside it carries the meaning.

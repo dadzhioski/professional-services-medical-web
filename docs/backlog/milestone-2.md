@@ -76,11 +76,7 @@ flowchart TD
 
 ### Amendments needed before a task starts
 
-The WEB-M2-001 decisions change these drafted tasks. WEB-M2-002 was amended on 2026-12-16, WEB-M2-004 and WEB-M2-005 on 2026-12-18; the file below is not edited yet.
-
-| Task | Change |
-|---|---|
-| WEB-M2-006 | Add doctor cancellation and the waiting count on the workspace page |
+The WEB-M2-001 decisions change these drafted tasks. WEB-M2-002 was amended on 2026-12-16, WEB-M2-004 and WEB-M2-005 on 2026-12-18, WEB-M2-006 on 2026-12-24 (doctor cancellation and the waiting count). None is left.
 
 ## API work to request
 
@@ -94,7 +90,7 @@ This repository does not create or edit API tasks. Rows link the API task that c
 | Email delivery whose links use the web routes and locale agreed in WEB-M2-001 — [API-M2-002](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-002-email-delivery-outbox.md) | WEB-M2-005, 006, 007 |
 | Provider list/detail of own requests and confirm, decline and propose-another-time transitions with revision checks — [API-M2-006](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-006-doctor-request-inbox.md) | WEB-M2-006 |
 | Signed visitor response to a proposal — [API-M2-007](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-007-visitor-signed-link-actions.md) | WEB-M2-007 |
-| Login return allowlist entries for the new provider request routes | WEB-M2-006 |
+| Login return allowlist entries for the new provider request routes (`/[locale]/provider/requests` and its detail pages); until then sign-in returns to the workspace | WEB-M2-006 |
 | A published client release containing the above — [API-M2-010](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-010-contract-and-release-readiness.md) | WEB-M2-003 |
 | Doctor setting for accepting requests, and the public flag for it — [API-M2-003](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-003-request-intake-settings.md) | WEB-M2-004, 010 |
 | Which services are offered at which location, in the public profile. Without it a visitor can pick a pair the API rejects | WEB-M2-004 |

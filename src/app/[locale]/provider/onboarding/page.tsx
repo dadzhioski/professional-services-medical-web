@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { Heading, Notice, readableMainClass } from "@/components/ui/presentation";
+import { Heading, linkClass, Notice, readableMainClass } from "@/components/ui/presentation";
 import { Surface } from "@/components/ui/surface";
 import { LoginView } from "@/features/provider-account/login-view";
 import { outcomeMessage } from "@/features/media/form";
@@ -10,11 +10,13 @@ import { startOnboarding } from "@/features/provider-onboarding/actions";
 import { OnboardingChecklist } from "@/features/provider-onboarding/checklist";
 import { onboardingProgress } from "@/features/provider-onboarding/progress";
 import { ProviderNavigation } from "@/features/provider-onboarding/workspace";
+import { inboxHref } from "@/features/provider-requests/query";
 import { resubmitApplication } from "@/features/provider-publication/actions";
 import { approvalOutcomes } from "@/features/provider-publication/labels";
 import { currentAccount, googleLoginHref } from "@/lib/api/identity";
 import { currentContext } from "@/lib/api/organization";
 import { readProfile, readPublication } from "@/lib/api/profile";
+import { countWaiting } from "@/lib/api/provider-requests";
 import { incomingSession, sessionCookieName } from "@/lib/api/session-cookie";
 import { getServerEnvironment } from "@/lib/config/server";
 import { isLocale, translator } from "@/lib/i18n";
@@ -45,8 +47,8 @@ export default async function OnboardingPage({ params, searchParams }: Props) {
   }
   // Progress comes only from the API, read in parallel with the visitor's own session and never cached.
   // Record reads are ignored until the context confirms a workspace.
-  const [workspace, publication, profile] = await Promise.all([currentContext(session), readPublication(session),
-    readProfile(session)]);
+  const [workspace, publication, profile, waiting] = await Promise.all([currentContext(session), readPublication(session),
+    readProfile(session), countWaiting(session)]);
   const ready = workspace.state === "ready";
   const steps = onboardingProgress(ready ? { context: workspace, publication, profile } : { context: workspace });
   const failedRead = ready ? [publication, profile].find(read => read.state !== "ready" && read.state !== "missing") : undefined;
@@ -67,6 +69,13 @@ export default async function OnboardingPage({ params, searchParams }: Props) {
       {approvalMessage && <div id="approval-outcome">
         <Notice role={approvalMessage.success ? "status" : "alert"}>{t(approvalMessage.key)}</Notice></div>}
       {ready && workspace.context.suspended && <Notice>{t("workspace.suspended")}</Notice>}
+      {/* The waiting count is the doctor's only in-app notice of new requests (WEB-M2-001 decision 11). A failed count
+          never blocks the checklist. */}
+      {ready && <section aria-labelledby="waiting-requests" className="space-y-1">
+        <h2 id="waiting-requests" className="text-xl font-semibold text-ink">{t("inbox.heading")}</h2>
+        <p>{waiting.state === "ready" ? `${t("inbox.waiting")}: ${waiting.count}` : t("inbox.waitingUnavailable")}</p>
+        <a className={linkClass} href={inboxHref(locale, { state: "PENDING" })}>{t("inbox.openWaiting")}</a>
+      </section>}
       <OnboardingChecklist locale={locale} steps={steps} context={ready ? workspace.context : undefined}
         create={startOnboarding.bind(null, locale)} resubmit={resubmitApplication.bind(null, locale)} previewHref={previewHref} />
     </Surface>
