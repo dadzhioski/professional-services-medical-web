@@ -1,10 +1,10 @@
 # WEB-M2-006: Give doctors a request inbox with confirm, decline and propose-another-time
 
-- **Status:** BLOCKED (drafted 2026-11-13) on WEB-M2-001 decisions and the provider capability in WEB-M2-003
+- **Status:** IMPLEMENTED LOCALLY (2026-12-24) on client 0.11.0, on top of WEB-M2-005. Native review of the mk, bg and sq texts, live API and non-production checks are open
 - **Target repository:** `professional-services-medical-web`
 - **Depends on:** WEB-M2-001 (decisions 4, 10, 11); WEB-M2-002; WEB-M2-003 provider capability; WEB-M1-015 (workspace checklist)
 - **Related ADRs:** WEB-ADR-0001, [WEB-ADR-0006](../adr/WEB-ADR-0006-milestone-1-experience-and-security-boundaries.md) (session and CSRF boundary); WEB-ADR-0007
-- **Cross-repository dependency:** API Milestone 2 provider-decision task(s) and login return allowlist entries for the new routes, to be linked when created
+- **Cross-repository dependency:** [API-M2-006](../../../../professional-services-platform-api/professional-services-platform-api/docs/tasks/API-M2-006-doctor-request-inbox.md) (in client 0.11.0). Login return allowlist entries for the new routes are still open
 - **Design reference:** [`docs/design`](../design/README.md), aligned by WEB-M2-009 on 2026-11-16; the requests table in `Provider.dc.html` (confirm and decline as server forms, separate phone and email, no "Undo"). The calendar view is deferred (WEB-M2-009 decision 7).
 - **Risk:** Medium
 
@@ -15,7 +15,8 @@ A signed-in doctor sees the requests sent to them and can confirm, decline or pr
 ## Allowed scope
 
 - Routes `src/app/[locale]/provider/requests/page.tsx` and `…/requests/[requestId]/page.tsx`, a feature under `src/features/provider-requests/`, and a session wrapper `src/lib/api/provider-requests.ts` on the existing session transport.
-- A link from the provider workspace and the site header per decision 11; the bare `/provider/...` redirect already covers new provider paths.
+- A link in the provider navigation and a waiting count on the workspace page, per decision 11; nothing in the site header.
+- The bare `/provider/...` redirect, which allowlists its paths: `requests` is added, because the API's doctor emails link to `/provider/requests`.
 - Typed translation keys, unit tests and fixture routes.
 
 ## Non-goals
@@ -23,6 +24,15 @@ A signed-in doctor sees the requests sent to them and can confirm, decline or pr
 - No calendar, availability, reminders, messaging, export, bulk actions or administrator views.
 - No email sending from the web. No change to the session/CSRF transport, the onboarding steps or publication rules.
 - If decision 10 defers proposals, the propose action is left out here and added by an amendment.
+
+## Decisions (2026-12-21)
+
+- A waiting request offers confirm, propose another time and decline. Cancel is offered only once a time is proposed or confirmed. A suspended doctor can read but not decide.
+- Confirming outside the visitor's preferred days asks for "I agreed this day with the visitor" only after the API answers `OUTSIDE_PREFERENCES`.
+- The list opens on all requests, newest first; the filter uses readable state names in the URL (`?state=pending`).
+- The list uses cards instead of the mockup's table, so it works at 320 px. Decisions live on the detail page, because confirming needs a time.
+- Contact details are plain text, without `mailto:` or `tel:` links, because contact data may not appear in URLs.
+- Sign-in returns to `/[locale]/provider`: the API matches return paths exactly and does not yet list the new routes.
 
 ## Requirements
 

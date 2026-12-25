@@ -66,12 +66,14 @@ function synchronizeSmokeOrigin(s) {
   }
   assert.ok(inspect("container", service(s, "web")).Config.Env.includes(expected));
 }
+const signedPage = /^\/[a-z]{2,3}\/requests\//;
 async function get(s, path, { timeout = 15_000, ...options } = {}) {
   const response = await fetch(`${s.origin ?? origin(s)}${path}`, { ...options, signal: AbortSignal.timeout(timeout), redirect: "manual" });
   const body = await response.text();
   assert.doesNotMatch(body, /http:\/\/api:8080|API_INTERNAL_URL|ResponseError|err_trace/);
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-  assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  // The signed-link pages set their own policy; a second value or the edge default there would be a leak.
+  assert.equal(response.headers.get("referrer-policy"), signedPage.test(path) ? "same-origin" : "strict-origin-when-cross-origin");
   assert.equal(response.headers.get("server"), null);
   assert.equal(response.headers.get("strict-transport-security"), null);
   return { response, body };
@@ -182,13 +184,35 @@ async function routing(s) {
     assert.equal(result.response.status, 200);
     assert.doesNotMatch(result.body, /http:\/\/api:8080|API_INTERNAL_URL|synthetic-private-error/);
   }
+  await signedLinks(s);
   await privacy(s);
   console.log("Routing, SSR, headers, forwarded-header trust, assets and log privacy passed");
+}
+// A link token is a credential: it may appear in the visitor's address bar only, never in a log.
+async function signedLinks(s) {
+  const path = "/en/requests/verify/synthetic-token-canary_0123456789-ABCDEFGHI";
+  const { response, body } = await get(s, path);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.match(body, /noindex, nofollow/);
+  // Pressing the button without JavaScript. The fixture knows no links, so the API answers 404.
+  const form = new FormData();
+  for (const [name, value] of Object.entries(hiddenFields(body.slice(body.indexOf("<main"))))) form.append(name, value);
+  const sent = await get(s, path, { method: "POST", headers: { Origin: s.origin ?? origin(s) }, body: form });
+  assert.equal(sent.response.status, 303);
+  assert.ok(sent.response.headers.get("location").endsWith(`${path}?result=invalid`));
+  assert.equal(fixtureRequest(s).path, "/api/v1/public/appointment-requests/verification");
+  // The manage link sends its token to the API in a body, so no path carries it.
+  const manage = await get(s, path.replace("/verify", ""));
+  assert.equal(manage.response.status, 200);
+  assert.match(manage.response.headers.get("cache-control"), /no-store/);
+  assert.match(manage.body, /This link cannot be used/);
+  assert.equal(fixtureRequest(s).path, "/api/v1/public/appointment-requests/view");
 }
 async function privacy(s) {
   await sleep(200);
   const logs = compose(s, ["logs", "--no-color", "--no-log-prefix", "web", "caddy"]);
-  assert.doesNotMatch(logs, /synthetic-(?:query|auth|cookie)-canary|synthetic-private-error|api:8080|err_trace|err_id|ResponseError/);
+  assert.doesNotMatch(logs, /synthetic-(?:query|auth|cookie|token)-canary|synthetic-private-error|api:8080|err_trace|err_id|ResponseError/);
   const entries = logs.split("\n").filter(l => l.startsWith("{")).map(l => JSON.parse(l));
   const access = entries.filter(e => e.logger?.startsWith("http.log.access"));
   assert.ok(access.length, "Access logs must remain observable");
@@ -238,15 +262,19 @@ const uploadSession = "platform-session-local=synthetic-session-edge";
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const syntheticImage = bytes => Buffer.concat([pngSignature, Buffer.alloc(bytes - pngSignature.length)]);
 const entities = value => value.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
-// The server-rendered photo form's hidden fields, as a browser without JavaScript would submit them.
+// The hidden fields of the first server-rendered form, as a browser without JavaScript would submit them.
+function hiddenFields(html) {
+  const form = html.slice(html.indexOf("<form"), html.indexOf("</form>"));
+  const fields = Object.fromEntries([...form.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?/g)]
+    .map(([, name, value = ""]) => [entities(name), entities(value)]));
+  assert.ok(Object.keys(fields).some(name => name.startsWith("$ACTION")));
+  return fields;
+}
 async function photoForm(s) {
   const { response, body } = await get(s, "/en/provider/profile", { headers: { Cookie: uploadSession } });
   assert.equal(response.status, 200);
-  const section = body.slice(body.indexOf('id="photo"'));
-  const form = section.slice(section.indexOf("<form"), section.indexOf("</form>"));
-  const fields = Object.fromEntries([...form.matchAll(/<input type="hidden" name="([^"]+)"(?: value="([^"]*)")?/g)]
-    .map(([, name, value = ""]) => [entities(name), entities(value)]));
-  assert.ok(fields.version && Object.keys(fields).some(name => name.startsWith("$ACTION")));
+  const fields = hiddenFields(body.slice(body.indexOf('id="photo"')));
+  assert.ok(fields.version);
   return fields;
 }
 // Streams a body at a fixed rate, like a slow mobile connection.
